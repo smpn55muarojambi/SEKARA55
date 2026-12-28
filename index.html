@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website Sekolah</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a}
+.hero{background:#1d4ed8;color:#fff;border-bottom:8px solid #38bdf8}
+.btn-primary{background:#1d4ed8;border-color:#1d4ed8}
+.box{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.25rem;margin-bottom:1rem}
+@media print{header,.noprint{display:none!important}}
+</style></head><body>
+<header class="bg-white border-bottom"><div class="container py-2"><strong id="brand" class="fs-5"></strong>
+<nav class="d-flex overflow-auto gap-1 mt-2" id="nav"></nav></div></header>
+<main id="app"></main>
+<footer class="container py-4 small text-muted noprint" id="foot"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// GANTI identitas sekolah di sini
+const S={nama:'SMPN 55 Muaro Jambi',visi:'Berakhlak Mulia, Bernalar Kritis, dan Berwawasan Lingkungan.',misi:'implementasi Pembelajaran Mendalam yang berkelanjutan',npsn:'10505317',alamat:'Dusun Dano Jeruk RT.03, Kec. Taman Rajo, Kab. Muaro Jambi, Prov. Jambi',telp:'08xxxxxxxxxx'};
+const db=supabase.createClient('https://tpgpfgznaypjkxgqrzqc.supabase.co','sb_publishable_jqpf10upCrP2WGDd0d2vDg_G7IPAQL6');
+const STAT=['Menunggu verifikasi','Perlu perbaikan dokumen','Terverifikasi','Lulus seleksi','Tidak lulus','Daftar ulang'];
+const $=i=>document.getElementById(i);
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const data=f=>Object.fromEntries(new FormData(f));
+const inp=(n,l,t='text')=>`<label class="form-label w-100">${l}<input class="form-control" name="${n}" type="${t}" required></label>`;
+const wrap=(t,c)=>`<div class="container py-4"><h2 class="h3 mb-3">${t}</h2>${c}</div>`;
+const gagal=x=>alert('Gagal: '+x.message);
+let page='beranda',admin=false,bukti=null,list=[],seq=0;
+
+async function berita(){
+  const {data:r,error}=await db.from('news').select('*').order('created_at',{ascending:false}).limit(50);
+  if(error){gagal(error);return[]}return r}
+const kartu=(b,hapus)=>`<div class="box"><h3 class="h5">${e(b.judul)}</h3><p class="mb-1" style="white-space:pre-line">${e(b.isi)}</p><small class="text-muted">${new Date(b.created_at).toLocaleDateString('id-ID')}</small>${hapus?` <button class="btn btn-sm btn-link text-danger" onclick="hapusBerita(${b.id})">Hapus</button>`:''}</div>`;
+const semua=async()=>(await berita()).map(b=>kartu(b)).join('')||'<p>Belum ada berita.</p>';
+
+const V={
+beranda:async()=>`<section class="hero py-5"><div class="container"><h1>${e(S.nama)}</h1><p class="lead">${e(S.visi)}</p><button class="btn btn-light" onclick="go('ppdb')">Daftar PPDB</button></div></section>`+wrap('Berita terbaru',await semua()),
+profil:async()=>wrap('Profil sekolah',`<div class="box"><h3 class="h5">Visi</h3><p>${e(S.visi)}</p><h3 class="h5">Misi</h3><p>${e(S.misi)}</p>NPSN ${e(S.npsn)}</div>`),
+berita:async()=>wrap('Berita sekolah',await semua()),
+ppdb:async()=>wrap('PPDB online',`${bukti?`<div class="box"><h3 class="h5">Bukti pendaftaran ${e(S.nama)}</h3>Nomor: <b>${e(bukti.nomor)}</b><br>${bukti.pin?`PIN: <b>${e(bukti.pin)}</b> (simpan, hanya tampil sekali)`:`Nama: ${e(bukti.nama)}<br>Status: <b>${e(bukti.status)}</b>`}<br><button class="btn btn-sm btn-primary mt-2 noprint" onclick="print()">Cetak / simpan PDF</button></div>`:''}
+<div class="row noprint"><div class="col-md-7"><form class="box" onsubmit="daftar(event)">${inp('p_nama','Nama lengkap')}${inp('p_nisn','NISN (10 digit)')}${inp('p_lahir','Tanggal lahir','date')}${inp('p_asal','Sekolah asal')}${inp('p_hp','No. HP orang tua','tel')}<button class="btn btn-primary">Kirim pendaftaran</button></form></div>
+<div class="col-md-5"><form class="box" onsubmit="cek(event)"><h3 class="h5">Cek status</h3>${inp('p_nomor','Nomor pendaftaran')}${inp('p_pin','PIN')}<button class="btn btn-outline-primary">Cek status</button></form></div></div>`),
+admin:async()=>{
+  if(!admin)return wrap('Login admin',`<form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
+  const {data:r,error}=await db.from('ppdb_applicants').select('*').order('created_at',{ascending:false});
+  if(error)gagal(error);list=r||[];
+  return wrap('Dashboard admin',`<div class="box"><h3 class="h5">Pendaftar (${list.length})</h3><button class="btn btn-sm btn-outline-primary" onclick="csv()">Unduh CSV</button><div class="table-responsive"><table class="table"><tr><th>Nomor</th><th>Nama</th><th>NISN</th><th>HP</th><th>Status</th></tr>${list.map(a=>`<tr><td>${e(a.nomor)}</td><td>${e(a.nama)}</td><td>${e(a.nisn)}</td><td>${e(a.hp)}</td><td><select class="form-select form-select-sm" style="min-width:210px" onchange="ubah(${a.id},this.value)">${STAT.map(x=>`<option${x==a.status?' selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table></div></div>
+<form class="box" onsubmit="tambah(event)"><h3 class="h5">Tulis berita</h3>${inp('judul','Judul')}<label class="form-label w-100">Isi<textarea class="form-control" name="isi" rows="4" required></textarea></label><button class="btn btn-primary">Terbitkan</button></form>${(await berita()).map(b=>kartu(b,true)).join('')}<button class="btn btn-link" onclick="keluar()">Keluar</button>`)}
+};
+async function render(){
+  const n=++seq,p=page;
+  $('nav').innerHTML=['beranda','profil','berita','ppdb','admin'].map(x=>`<button class="btn btn-sm ${x==p?'btn-primary':'btn-light'}" onclick="go('${x}')">${x=='ppdb'?'PPDB':x[0].toUpperCase()+x.slice(1)}</button>`).join('');
+  const h=await V[p]();if(n==seq)$('app').innerHTML=h}
+function go(p){page=p;bukti=null;render();scrollTo(0,0)}
+async function rpc(ev,fn,pesan){
+  ev.preventDefault();const tombol=ev.target.querySelector('button');tombol.disabled=true;
+  const {data:r,error}=await db.rpc(fn,data(ev.target));tombol.disabled=false;
+  if(error)return alert(error.code=='23505'?'NISN sudah terdaftar':'Gagal: '+error.message);
+  if(!r)return alert(pesan);bukti=r;await render();scrollTo(0,0)}
+const daftar=ev=>rpc(ev,'daftar_ppdb','Pendaftaran gagal');
+const cek=ev=>rpc(ev,'cek_status','Nomor/PIN salah, atau terkunci sementara (tunggu 15 menit)');
+async function cekAdmin(){
+  const {data:{session}}=await db.auth.getSession();if(!session)return false;
+  const {data:r}=await db.from('users').select('id').eq('id',session.user.id);return !!r?.length}
+async function login(ev){ev.preventDefault();
+  const {error}=await db.auth.signInWithPassword(data(ev.target));if(error)return gagal(error);
+  admin=await cekAdmin();if(!admin){await db.auth.signOut();return alert('Akun ini bukan admin')}render()}
+async function keluar(){await db.auth.signOut();admin=false;render()}
+async function ubah(id,status){const {error}=await db.from('ppdb_applicants').update({status}).eq('id',id);if(error){gagal(error);render()}}
+async function tambah(ev){ev.preventDefault();const {error}=await db.from('news').insert(data(ev.target));if(error)return gagal(error);render()}
+async function hapusBerita(id){if(!confirm('Hapus berita ini?'))return;const {error}=await db.from('news').delete().eq('id',id);if(error)return gagal(error);render()}
+function csv(){
+  const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const k=['nomor','nama','nisn','tanggal_lahir','asal_sekolah','hp','status'];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...list.map(r=>k.map(x=>r[x]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
+  a.download='pendaftar.csv';a.click()}
+document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. ${S.telp}`;
+render();cekAdmin().then(v=>{admin=v;if(page=='admin')render()});
+</script></body></html>
