@@ -29,7 +29,7 @@ header{background:#87ceeb;border-bottom:4px solid #00008b}header .btn-light{back
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Nilai awal; selanjutnya diubah dari menu Admin
-const S={nama:'SMPN 55 Muaro Jambi',visi:'Unggul dalam prestasi, santun dalam budi pekerti.',misi:'Menyelenggarakan pembelajaran yang aktif dan menyenangkan.',akreditasi:'-',email:'-',kepsek:'',sambutan:'',warna:'#1d4ed8',slides:[],administrasi:'',simpel55:'',fotoKepsek:'',sejarah:'',prestasi:'',ekskul:'',npsn:'00000000',alamat:'Alamat sekolah',telp:'Nomor telepon'};
+const S={nama:'SMPN 55 Muaro Jambi',visi:'Unggul dalam prestasi, santun dalam budi pekerti.',misi:'Menyelenggarakan pembelajaran yang aktif dan menyenangkan.',akreditasi:'-',email:'-',kepsek:'',sambutan:'',warna:'#1d4ed8',slides:[],administrasi:'',simpel55:'',fotoKepsek:'',facebook:'',instagram:'',sejarah:'',prestasi:'',ekskul:'',npsn:'00000000',alamat:'Alamat sekolah',telp:'Nomor telepon'};
 const db=supabase.createClient('https://tpgpfgznaypjkxgqrzqc.supabase.co','sb_publishable_jqpf10upCrP2WGDd0d2vDg_G7IPAQL6');
 const STAT=['Menunggu verifikasi','Perlu perbaikan dokumen','Terverifikasi','Lulus seleksi','Tidak lulus','Daftar ulang'];
 const $=i=>document.getElementById(i);
@@ -46,11 +46,13 @@ async function berita(){
 const kartu=(b,hapus)=>`<div class="box">${b.foto?`<img src="${e(urlFoto(b.foto))}" alt="${e(b.judul)}" loading="lazy" class="rounded mb-2" style="max-width:100%;max-height:360px">`:''}<h3 class="h5">${e(b.judul)}</h3><p class="mb-1" style="white-space:pre-line">${e(b.isi)}</p><small class="text-muted">${new Date(b.created_at).toLocaleDateString('id-ID')}</small>${hapus?` <span class="badge text-bg-light">${e(b.jenis||'berita')}</span> <button class="btn btn-sm btn-link text-danger" onclick="hapusBerita(${b.id})">Hapus</button>`:''}</div>`;
 const semua=async(j='berita')=>(await berita()).filter(b=>(b.jenis||'berita')==j).map(b=>kartu(b)).join('')||`<p>Belum ada ${j}.</p>`;
 
-const L={nama:'Nama sekolah',npsn:'NPSN',akreditasi:'Akreditasi',alamat:'Alamat',telp:'Telepon',email:'Email',kepsek:'Kepala sekolah',sambutan:'Sambutan',sejarah:'Sejarah sekolah',visi:'Visi',misi:'Misi',prestasi:'Prestasi (satu per baris)',ekskul:'Ekstrakurikuler (satu per baris)',linkBK:'Tautan aplikasi Guru BK (https://)'};
+const L={nama:'Nama sekolah',npsn:'NPSN',akreditasi:'Akreditasi',alamat:'Alamat',telp:'Telepon',email:'Email',kepsek:'Kepala sekolah',sambutan:'Sambutan',sejarah:'Sejarah sekolah',visi:'Visi',misi:'Misi',prestasi:'Prestasi (satu per baris)',ekskul:'Ekstrakurikuler (satu per baris)',facebook:'Tautan Facebook (https://)',instagram:'Tautan Instagram (https://)',linkBK:'Tautan aplikasi Guru BK (https://)'};
 const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3 class="h5">Identitas sekolah</h3><div class="row">${Object.entries(L).map(([k,l])=>`<div class="col-md-6"><label class="form-label w-100">${l}${['sambutan','sejarah','misi','prestasi','ekskul'].includes(k)?`<textarea class="form-control" name="${k}" rows="3">${e(S[k])}</textarea>`:`<input class="form-control" name="${k}" type="${k=='warna'?'color':'text'}" value="${e(S[k])}"${k=='nama'?' required':''}>`}</label></div>`).join('')}</div>${fotoOrang(S.fotoKepsek,S.kepsek,90)}${inputFoto('Foto kepala sekolah (maks. 2 MB)')}<button class="btn btn-primary">Simpan identitas</button></form>`;
+function sosmed(k,nama,ikon){const u=String(S[k]||'').trim();
+  return /^https:\/\//i.test(u)?`<a href="${e(u)}" target="_blank" rel="noopener" aria-label="${nama}" title="${nama}" class="text-white d-inline-block p-1 me-2"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">${ikon}</svg></a>`:''}
 function pasang(){
-  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 9`;
-  $('top').textContent=`☎ ${S.telp}  ✉ ${S.email}`}
+  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 10`;
+  $('top').innerHTML=`<span class="me-3">☎ ${e(S.telp)}</span><span class="me-3">✉ ${e(S.email)}</span>`+sosmed('facebook','Facebook','<path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/>')+sosmed('instagram','Instagram','<path fill="none" stroke="currentColor" stroke-width="2" d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><circle cx="17.3" cy="6.7" r="1.3"/>')}
 async function muatIdentitas(){
   const {data:r}=await db.from('settings').select('data').eq('id',1).maybeSingle();
   if(r)Object.assign(S,r.data);pasang();render()}
