@@ -9,15 +9,16 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a
 .btn-primary{background:var(--p,#1d4ed8);border-color:var(--p,#1d4ed8)}
 .box{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.25rem;margin-bottom:1rem}
 @media print{header,.noprint{display:none!important}}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
 </style></head><body>
 <header class="bg-white border-bottom"><div class="container py-2"><strong id="brand" class="fs-5"></strong>
-<nav class="d-flex overflow-auto gap-1 mt-2" id="nav"></nav></div></header>
+<nav class="d-flex flex-wrap gap-1 mt-2" id="nav"></nav></div></header>
 <main id="app"></main>
 <footer class="container py-4 small text-muted noprint" id="foot"></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Nilai awal; selanjutnya diubah dari menu Admin
-const S={nama:'SMPN 55 Muaro Jambi',visi:'Unggul dalam prestasi, santun dalam budi pekerti.',misi:'Menyelenggarakan pembelajaran yang aktif dan menyenangkan.',akreditasi:'-',email:'-',kepsek:'',sambutan:'',warna:'#1d4ed8',npsn:'00000000',alamat:'Alamat sekolah',telp:'Nomor telepon'};
+const S={nama:'SMPN 55 Muaro Jambi',visi:'Unggul dalam prestasi, santun dalam budi pekerti.',misi:'Menyelenggarakan pembelajaran yang aktif dan menyenangkan.',akreditasi:'-',email:'-',kepsek:'',sambutan:'',warna:'#1d4ed8',sejarah:'',prestasi:'',ekskul:'',npsn:'00000000',alamat:'Alamat sekolah',telp:'Nomor telepon'};
 const db=supabase.createClient('https://tpgpfgznaypjkxgqrzqc.supabase.co','sb_publishable_jqpf10upCrP2WGDd0d2vDg_G7IPAQL6');
 const STAT=['Menunggu verifikasi','Perlu perbaikan dokumen','Terverifikasi','Lulus seleksi','Tidak lulus','Daftar ulang'];
 const $=i=>document.getElementById(i);
@@ -34,8 +35,8 @@ async function berita(){
 const kartu=(b,hapus)=>`<div class="box"><h3 class="h5">${e(b.judul)}</h3><p class="mb-1" style="white-space:pre-line">${e(b.isi)}</p><small class="text-muted">${new Date(b.created_at).toLocaleDateString('id-ID')}</small>${hapus?` <button class="btn btn-sm btn-link text-danger" onclick="hapusBerita(${b.id})">Hapus</button>`:''}</div>`;
 const semua=async()=>(await berita()).map(b=>kartu(b)).join('')||'<p>Belum ada berita.</p>';
 
-const L={nama:'Nama sekolah',npsn:'NPSN',akreditasi:'Akreditasi',alamat:'Alamat',telp:'Telepon',email:'Email',kepsek:'Kepala sekolah',sambutan:'Sambutan',visi:'Visi',misi:'Misi',warna:'Warna tema'};
-const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3 class="h5">Identitas sekolah</h3><div class="row">${Object.entries(L).map(([k,l])=>`<div class="col-md-6"><label class="form-label w-100">${l}${k=='sambutan'||k=='misi'?`<textarea class="form-control" name="${k}" rows="3">${e(S[k])}</textarea>`:`<input class="form-control" name="${k}" type="${k=='warna'?'color':'text'}" value="${e(S[k])}"${k=='nama'?' required':''}>`}</label></div>`).join('')}</div><button class="btn btn-primary">Simpan identitas</button></form>`;
+const L={nama:'Nama sekolah',npsn:'NPSN',akreditasi:'Akreditasi',alamat:'Alamat',telp:'Telepon',email:'Email',kepsek:'Kepala sekolah',sambutan:'Sambutan',sejarah:'Sejarah sekolah',visi:'Visi',misi:'Misi',prestasi:'Prestasi (satu per baris)',ekskul:'Ekstrakurikuler (satu per baris)',warna:'Warna tema'};
+const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3 class="h5">Identitas sekolah</h3><div class="row">${Object.entries(L).map(([k,l])=>`<div class="col-md-6"><label class="form-label w-100">${l}${['sambutan','sejarah','misi','prestasi','ekskul'].includes(k)?`<textarea class="form-control" name="${k}" rows="3">${e(S[k])}</textarea>`:`<input class="form-control" name="${k}" type="${k=='warna'?'color':'text'}" value="${e(S[k])}"${k=='nama'?' required':''}>`}</label></div>`).join('')}</div><button class="btn btn-primary">Simpan identitas</button></form>`;
 function pasang(){
   document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email}`;
   if(/^#[0-9a-f]{6}$/i.test(S.warna))document.documentElement.style.setProperty('--p',S.warna)}
@@ -91,11 +92,19 @@ async function lihatBerkas(id){
   box.innerHTML=`<div class="alert alert-info"><b>Berkas ${e(a.nama)}</b> (tautan berlaku 5 menit)<ul class="mb-0">${links.join('')||'<li>Belum ada berkas</li>'}</ul></div>`;
   box.scrollIntoView({block:'nearest'})}
 
+const daftarBaris=t=>{const x=String(t||'').split('\n').filter(b=>b.trim());return x.length?`<ul class="list-group">${x.map(b=>`<li class="list-group-item">${e(b)}</li>`).join('')}</ul>`:'<p>Belum diisi.</p>'};
+const SUB={sejarah:'Sejarah',visimisi:'Visi dan Misi',prestasi:'Prestasi',ekskul:'Ekstrakurikuler'};
+const tombol=x=>`<button class="btn btn-sm ${x==page?'btn-primary':'btn-light'}" onclick="go('${x}')">${x=='ppdb'?'PPDB':x[0].toUpperCase()+x.slice(1)}</button>`;
+const menuProfil=()=>`<details class="position-relative"><summary class="btn btn-sm ${SUB[page]?'btn-primary':'btn-light'}">Profil ▾</summary><div class="dropdown-menu show">${Object.entries(SUB).map(([k,l])=>`<button class="dropdown-item" onclick="go('${k}')">${l}</button>`).join('')}</div></details>`;
+
 const V={
 galeri:async()=>wrap('Galeri foto',`<div class="row g-3">${(await foto()).map(f=>`<div class="col-6 col-md-4"><a href="${e(urlFoto(f.path))}" target="_blank" rel="noopener" class="text-reset text-decoration-none">${gambar(f)}</a></div>`).join('')||'<p>Belum ada foto.</p>'}</div>`),
 guru:async()=>wrap('Guru',`<div class="row">${(await guru()).map(g=>`<div class="col-6 col-md-3"><div class="box"><b>${e(g.nama)}</b><br>${e(g.mapel)}</div></div>`).join('')||'<p>Belum ada data guru.</p>'}</div>`),
 beranda:async()=>`<section class="hero py-5"><div class="container"><h1>${e(S.nama)}</h1><p class="lead">${e(S.visi)}</p><button class="btn btn-light" onclick="go('ppdb')">Daftar PPDB</button></div></section>`+(S.sambutan?wrap('Sambutan kepala sekolah',`<div class="box"><span style="white-space:pre-line">${e(S.sambutan)}</span><div class="fw-bold mt-2">${e(S.kepsek)}</div></div>`):'')+wrap('Berita terbaru',await semua()),
-profil:async()=>wrap('Profil sekolah',`<div class="box"><h3 class="h5">Visi</h3><p>${e(S.visi)}</p><h3 class="h5">Misi</h3><p style="white-space:pre-line">${e(S.misi)}</p>NPSN ${e(S.npsn)}, akreditasi ${e(S.akreditasi)}</div>`),
+sejarah:async()=>wrap('Sejarah sekolah',`<div class="box" style="white-space:pre-line">${e(S.sejarah||'Belum diisi.')}</div>`),
+visimisi:async()=>wrap('Visi dan misi',`<div class="box"><h3 class="h5">Visi</h3><p>${e(S.visi)}</p><h3 class="h5">Misi</h3><p style="white-space:pre-line">${e(S.misi)}</p>NPSN ${e(S.npsn)}, akreditasi ${e(S.akreditasi)}</div>`),
+prestasi:async()=>wrap('Prestasi',daftarBaris(S.prestasi)),
+ekskul:async()=>wrap('Kegiatan ekstrakurikuler',daftarBaris(S.ekskul)),
 berita:async()=>wrap('Berita sekolah',await semua()),
 ppdb:async()=>wrap('PPDB online',`${bukti?`<div class="box"><h3 class="h5">Bukti pendaftaran ${e(S.nama)}</h3>Nomor: <b>${e(bukti.nomor)}</b><br>${bukti.pin?`PIN: <b>${e(bukti.pin)}</b> (simpan, hanya tampil sekali)`:`Nama: ${e(bukti.nama)}<br>Status: <b>${e(bukti.status)}</b>`}<br><button class="btn btn-sm btn-primary mt-2 noprint" onclick="print()">Cetak / simpan PDF</button></div>${formBerkas()}`:''}
 <div class="row noprint"><div class="col-md-7"><form class="box" onsubmit="daftar(event)">${inp('p_nama','Nama lengkap')}${inp('p_nisn','NISN (10 digit)')}${inp('p_lahir','Tanggal lahir','date')}${inp('p_asal','Sekolah asal')}${inp('p_hp','No. HP orang tua','tel')}<button class="btn btn-primary">Kirim pendaftaran</button></form></div>
@@ -110,7 +119,7 @@ admin:async()=>{
 };
 async function render(){
   const n=++seq,p=page;
-  $('nav').innerHTML=['beranda','profil','guru','berita','galeri','ppdb','admin'].map(x=>`<button class="btn btn-sm ${x==p?'btn-primary':'btn-light'}" onclick="go('${x}')">${x=='ppdb'?'PPDB':x[0].toUpperCase()+x.slice(1)}</button>`).join('');
+  $('nav').innerHTML=tombol('beranda')+menuProfil()+['guru','berita','galeri','ppdb','admin'].map(tombol).join('');
   const h=await V[p]();if(n==seq)$('app').innerHTML=h}
 function go(p){page=p;bukti=null;render();scrollTo(0,0)}
 async function rpc(ev,fn,pesan){
