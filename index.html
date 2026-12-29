@@ -20,6 +20,10 @@ header{background:#87ceeb;border-bottom:4px solid #00008b}header .btn-light{back
 .pintas{width:100%;background:#fff;border:2px solid #b8cde0;border-radius:12px;padding:.75rem .25rem;font-size:.8rem;font-weight:600;color:#00008b}.pintas span{display:block;font-size:1.8rem}
 .angka{background:#87ceeb;border-block:4px solid #00008b;padding:1rem 0}
 .slide.lebar{aspect-ratio:21/9;border-bottom:4px solid #00008b}.slide.lebar img{border-radius:0}
+#nav{background:#00008b;border-radius:8px;padding:4px}
+#nav .btn,#nav .dropdown-item{text-transform:uppercase;color:#ffd700!important;font-weight:700}
+#nav .btn-primary{background:#ffd700;color:#00008b!important}
+#nav .dropdown-menu{background:#00008b}#nav .dropdown-item:hover{background:#1e2fb8}
 </style></head><body>
 <div class="atas noprint"><div class="container" id="top"></div></div>
 <header><div class="container py-2"><strong id="brand" class="fs-5"></strong>
@@ -29,7 +33,7 @@ header{background:#87ceeb;border-bottom:4px solid #00008b}header .btn-light{back
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Nilai awal; selanjutnya diubah dari menu Admin
-const S={nama:'SMPN 55 Muaro Jambi',visi:'Unggul dalam prestasi, santun dalam budi pekerti.',misi:'Menyelenggarakan pembelajaran yang aktif dan menyenangkan.',akreditasi:'-',email:'-',kepsek:'',sambutan:'',warna:'#1d4ed8',slides:[],administrasi:'',simpel55:'',fotoKepsek:'',facebook:'',instagram:'',sejarah:'',prestasi:'',ekskul:'',npsn:'00000000',alamat:'Alamat sekolah',telp:'Nomor telepon'};
+const S={nama:'SMPN 55 Muaro Jambi',visi:'Unggul dalam prestasi, santun dalam budi pekerti.',misi:'Menyelenggarakan pembelajaran yang aktif dan menyenangkan.',akreditasi:'-',email:'-',kepsek:'',sambutan:'',warna:'#1d4ed8',slides:[],administrasi:'',simpel55:'',fotoKepsek:'',titikPeta:'-1.3929253,103.7173325',facebook:'',instagram:'',sejarah:'',prestasi:'',ekskul:'',npsn:'00000000',alamat:'Alamat sekolah',telp:'Nomor telepon'};
 const db=supabase.createClient('https://tpgpfgznaypjkxgqrzqc.supabase.co','sb_publishable_jqpf10upCrP2WGDd0d2vDg_G7IPAQL6');
 const STAT=['Menunggu verifikasi','Perlu perbaikan dokumen','Terverifikasi','Lulus seleksi','Tidak lulus','Daftar ulang'];
 const $=i=>document.getElementById(i);
@@ -46,12 +50,12 @@ async function berita(){
 const kartu=(b,hapus)=>`<div class="box">${b.foto?`<img src="${e(urlFoto(b.foto))}" alt="${e(b.judul)}" loading="lazy" class="rounded mb-2" style="max-width:100%;max-height:360px">`:''}<h3 class="h5">${e(b.judul)}</h3><p class="mb-1" style="white-space:pre-line">${e(b.isi)}</p><small class="text-muted">${new Date(b.created_at).toLocaleDateString('id-ID')}</small>${hapus?` <span class="badge text-bg-light">${e(b.jenis||'berita')}</span> <button class="btn btn-sm btn-link text-danger" onclick="hapusBerita(${b.id})">Hapus</button>`:''}</div>`;
 const semua=async(j='berita')=>(await berita()).filter(b=>(b.jenis||'berita')==j).map(b=>kartu(b)).join('')||`<p>Belum ada ${j}.</p>`;
 
-const L={nama:'Nama sekolah',npsn:'NPSN',akreditasi:'Akreditasi',alamat:'Alamat',telp:'Telepon',email:'Email',kepsek:'Kepala sekolah',sambutan:'Sambutan',sejarah:'Sejarah sekolah',visi:'Visi',misi:'Misi',prestasi:'Prestasi (satu per baris)',ekskul:'Ekstrakurikuler (satu per baris)',facebook:'Tautan Facebook (https://)',instagram:'Tautan Instagram (https://)',linkBK:'Tautan aplikasi Guru BK (https://)'};
+const L={nama:'Nama sekolah',npsn:'NPSN',akreditasi:'Akreditasi',alamat:'Alamat',telp:'Telepon',email:'Email',kepsek:'Kepala sekolah',sambutan:'Sambutan',sejarah:'Sejarah sekolah',visi:'Visi',misi:'Misi',prestasi:'Prestasi (satu per baris)',ekskul:'Ekstrakurikuler (satu per baris)',facebook:'Tautan Facebook (https://)',instagram:'Tautan Instagram (https://)',titikPeta:'Titik peta sekolah (lintang,bujur)',linkBK:'Tautan aplikasi Guru BK (https://)'};
 const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3 class="h5">Identitas sekolah</h3><div class="row">${Object.entries(L).map(([k,l])=>`<div class="col-md-6"><label class="form-label w-100">${l}${['sambutan','sejarah','misi','prestasi','ekskul'].includes(k)?`<textarea class="form-control" name="${k}" rows="3">${e(S[k])}</textarea>`:`<input class="form-control" name="${k}" type="${k=='warna'?'color':'text'}" value="${e(S[k])}"${k=='nama'?' required':''}>`}</label></div>`).join('')}</div>${fotoOrang(S.fotoKepsek,S.kepsek,90)}${inputFoto('Foto kepala sekolah (maks. 2 MB)')}<button class="btn btn-primary">Simpan identitas</button></form>`;
 function sosmed(k,nama,ikon){const u=String(S[k]||'').trim();
   return /^https:\/\//i.test(u)?`<a href="${e(u)}" target="_blank" rel="noopener" aria-label="${nama}" title="${nama}" class="text-white d-inline-block p-1 me-2"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">${ikon}</svg></a>`:''}
 function pasang(){
-  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 10`;
+  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 11`;
   $('top').innerHTML=`<span class="me-3">☎ ${e(S.telp)}</span><span class="me-3">✉ ${e(S.email)}</span>`+sosmed('facebook','Facebook','<path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/>')+sosmed('instagram','Instagram','<path fill="none" stroke="currentColor" stroke-width="2" d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><circle cx="17.3" cy="6.7" r="1.3"/>')}
 async function muatIdentitas(){
   const {data:r}=await db.from('settings').select('data').eq('id',1).maybeSingle();
@@ -199,20 +203,42 @@ async function cabutAkses(i){if(!confirm('Cabut akses guru ini?'))return;const {
 
 async function aturBK(i){const m=akunGuru[i];const {error}=await db.rpc('atur_bk',{p_email:m.email,p_bk:m.role!='Guru BK'});if(error)return gagal(error);render()}
 
+function peta(){const t=String(S.titikPeta||'').replace(/\s/g,'');if(!/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(t))return '';
+  return `<div class="container mt-3"><h2 class="judul h4">Lokasi Sekolah</h2><div class="box p-2"><iframe title="Peta lokasi sekolah" src="https://maps.google.com/maps?q=${t}&z=15&output=embed" loading="lazy" style="width:100%;height:360px;border:0"></iframe><a class="btn btn-sm btn-primary mt-2" href="https://www.google.com/maps/dir/?api=1&destination=${t}" target="_blank" rel="noopener">Petunjuk arah</a></div></div>`}
+let gores=false,adaTtd=false;
+const titik=ev=>{const c=ev.target,r=c.getBoundingClientRect();return [(ev.clientX-r.left)*c.width/r.width,(ev.clientY-r.top)*c.height/r.height]};
+function ttdMulai(ev){gores=true;ev.target.setPointerCapture(ev.pointerId);const g=ev.target.getContext('2d');g.lineWidth=2;g.lineCap='round';g.strokeStyle='#000';g.beginPath();g.moveTo(...titik(ev))}
+function ttdGaris(ev){if(!gores)return;const g=ev.target.getContext('2d');g.lineTo(...titik(ev));g.stroke();adaTtd=true}
+function ttdHapus(){const c=$('ttd');c.getContext('2d').clearRect(0,0,c.width,c.height);adaTtd=false}
+const KT=[['nama','Nama lengkap',1],['nip','NIP'],['instansi','Asal / instansi',1],['jabatan','Jabatan'],['tanggal','Tanggal kedatangan',1,'date'],['hp','No. HP / WA',1,'tel'],['keperluan','Keperluan',1],['saran','Saran'],['keterangan','Keterangan']];
+function halamanTamu(){adaTtd=false;const hari=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  return wrap('Buku tamu',`<form class="box" onsubmit="kirimTamu(event)"><div class="row">${KT.map(([k,l,w,t])=>`<div class="col-md-6"><label class="form-label w-100">${l}${w?' *':' (opsional)'}<input class="form-control" name="${k}" type="${t||'text'}" value="${k=='tanggal'?hari:''}" maxlength="${k=='nip'?30:k=='hp'?20:100}"${w?' required':''}></label></div>`).join('')}</div>
+<div>Tanda tangan *</div><canvas id="ttd" width="400" height="160" onpointerdown="ttdMulai(event)" onpointermove="ttdGaris(event)" onpointerup="gores=false" onpointercancel="gores=false" style="touch-action:none;background:#fff;border:2px dashed #00008b;width:100%;max-width:400px"></canvas><br><button type="button" class="btn btn-sm btn-link p-0 mb-2" onclick="ttdHapus()">Ulangi tanda tangan</button><br><button class="btn btn-primary">Kirim</button><p class="small text-muted mt-2 mb-0">Data tamu hanya dilihat admin sekolah.</p></form>`)}
+async function kirimTamu(ev){ev.preventDefault();if(!adaTtd)return alert('Tanda tangan dulu');const form=ev.target,v=data(form),t=form.querySelector('button.btn-primary');v.ttd=$('ttd').toDataURL('image/png');
+  t.disabled=true;const {error}=await db.from('tamu').insert(v);t.disabled=false;if(error)return gagal(error);alert('Terima kasih, data tamu sudah tersimpan');render()}
+let tamuList=[];
+async function daftarTamu(){const {data:r,error}=await db.from('tamu').select('*').order('created_at',{ascending:false}).limit(200);tamuList=r||[];
+  if(error)return '<div class="box">Buku tamu belum bisa dibaca. Jalankan buku-tamu.sql.</div>';
+  return `<div class="box"><h3 class="h5">Buku tamu (${tamuList.length} terbaru)</h3><button class="btn btn-sm btn-outline-primary" onclick="csvTamu()">Unduh CSV</button><div class="table-responsive"><table class="table"><tr>${KT.map(k=>`<th>${k[1]}</th>`).join('')}<th>Tanda tangan</th><th></th></tr>${tamuList.map(r=>`<tr>${KT.map(([k])=>`<td>${e(r[k])}</td>`).join('')}<td>${String(r.ttd||'').startsWith('data:image/png;base64,')?`<img src="${e(r.ttd)}" alt="Tanda tangan" style="width:120px">`:''}</td><td><button class="btn btn-sm btn-link text-danger" onclick="hapusTamu(${r.id})">Hapus</button></td></tr>`).join('')}</table></div></div>`}
+async function hapusTamu(id){if(!confirm('Hapus data tamu ini?'))return;const {error}=await db.from('tamu').delete().eq('id',id);if(error)return gagal(error);render()}
+function csvTamu(){const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',k=KT.map(x=>x[0]),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...tamuList.map(r=>k.map(x=>r[x]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='buku-tamu.csv';a.click()}
+
 const V={
+tamu:async()=>halamanTamu(),
 ...Object.fromEntries(Object.keys(SIM).map(k=>[k,()=>halamanSimpel(k)])),
 ...Object.fromEntries(Object.keys(ADM).map(k=>[k,()=>halamanDok(k)])),
 pengumuman:async()=>wrap('Pengumuman',await semua('pengumuman')),
 galeri:async()=>wrap('Galeri foto',`<div class="row g-3">${(await foto()).map(f=>`<div class="col-6 col-md-4"><a href="${e(urlFoto(f.path))}" target="_blank" rel="noopener" class="text-reset text-decoration-none">${gambar(f)}</a></div>`).join('')||'<p>Belum ada foto.</p>'}</div>`),
 guru:async()=>wrap('Guru',`<div class="row">${(await guru()).map(g=>`<div class="col-6 col-md-3"><div class="box text-center h-100">${fotoOrang(g.foto,g.nama,150)}<div><b>${e(g.nama)}</b><br>${e(g.mapel)}${g.tugas?`<div class="small text-muted">${e(g.tugas)}</div>`:''}</div></div></div>`).join('')||'<p>Belum ada data guru.</p>'}</div>`),
 beranda:async()=>{const [g,br,pg]=[await guru(),await semua(),await semua('pengumuman')];
-const pintas=[['📜','Sejarah','sejarah'],['🎯','Visi Misi','visimisi'],['📢','Pengumuman','pengumuman'],['📝','PPDB','ppdb'],['📅','Kalender','kalender'],['🖼️','Galeri','galeri'],['⚽','Ekstra','ekskul'],['🏆','Prestasi','prestasi']];
+const pintas=[['📜','Sejarah','sejarah'],['🎯','Visi Misi','visimisi'],['📢','Pengumuman','pengumuman'],['📝','PPDB','ppdb'],['📰','Berita','berita'],['🖼️','Galeri','galeri'],['⚽','Ekstra','ekskul'],['🏆','Prestasi','prestasi']];
 const n=t=>String(t||'').split('\n').filter(x=>x.trim()).length;
 return `${S.slides.length?`<div class="slide lebar">${S.slides.map((p,i)=>`<img src="${e(urlFoto(p))}" alt="Kegiatan sekolah" class="${i?'':'on'}">`).join('')}</div>`:''}
 <div class="container py-4 text-center"><h1 class="judul">Selamat Datang di ${e(S.nama)}</h1><p>${e(S.visi)}</p><div class="row g-3">${pintas.map(([ik,l,k])=>`<div class="col-3"><button class="pintas" onclick="go('${k}')"><span>${ik}</span>${l}</button></div>`).join('')}</div></div>
 <div class="container"><div class="row g-3"><div class="col-md-4 text-center"><div class="box h-100">${fotoOrang(S.fotoKepsek,S.kepsek,220)}<h2 class="h5">Kepala Sekolah</h2>${e(S.kepsek)}</div></div><div class="col-md-8">${[['Sambutan',S.sambutan],['Visi',S.visi],['Misi',S.misi]].map(([l,t],i)=>`<details class="box"${i?'':' open'}><summary class="fw-bold">${l} ▾</summary><p class="mt-2 mb-0" style="white-space:pre-line">${e(t||'Belum diisi.')}</p></details>`).join('')}</div></div></div>
 <div class="angka my-3"><div class="container"><div class="row text-center">${[[g.length,'Tenaga Pendidik'],[n(S.ekskul),'Ekstrakurikuler'],[n(S.prestasi),'Prestasi']].map(([x,l])=>`<div class="col-4"><div class="h2 mb-0">${x}</div>${l}</div>`).join('')}</div></div></div>
-<div class="container"><div class="row g-3"><div class="col-md-6"><h2 class="judul h4">Berita</h2>${br}</div><div class="col-md-6"><h2 class="judul h4">Pengumuman</h2>${pg}</div></div></div>`},
+<div class="container"><div class="row g-3"><div class="col-md-6"><h2 class="judul h4">Berita</h2>${br}</div><div class="col-md-6"><h2 class="judul h4">Pengumuman</h2>${pg}</div></div></div>${peta()}`},
 sejarah:async()=>wrap('Sejarah sekolah',`<div class="box" style="white-space:pre-line">${e(S.sejarah||'Belum diisi.')}</div>`),
 visimisi:async()=>wrap('Visi dan misi',`<div class="box"><h3 class="h5">Visi</h3><p>${e(S.visi)}</p><h3 class="h5">Misi</h3><p style="white-space:pre-line">${e(S.misi)}</p>NPSN ${e(S.npsn)}, akreditasi ${e(S.akreditasi)}</div>`),
 prestasi:async()=>wrap('Prestasi',daftarBaris(S.prestasi)),
@@ -227,12 +253,12 @@ admin:async()=>{
   const {data:r,error}=await db.from('ppdb_applicants').select('*').order('created_at',{ascending:false});
   if(error)gagal(error);list=r||[];
   daftarGuru=await guru();const df=await foto();
-  return wrap('Dashboard admin',`${await formAkun()}${await formDok()}${formSlide()}${formIdentitas()}<form class="box" onsubmit="tambahFoto(event)"><h3 class="h5">Galeri foto (${df.length})</h3>${inp('judul','Judul foto')}<label class="form-label w-100">Foto (maks. 2 MB)<input class="form-control" name="foto" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn btn-primary">Unggah foto</button><div class="row g-2 mt-1">${df.map(f=>`<div class="col-6 col-md-3">${gambar(f)}<button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="hapusFoto(${f.id},'${e(f.path)}')">Hapus</button></div>`).join('')}</div></form>${formGuru()}<div class="box"><h3 class="h5">Pendaftar (${list.length})</h3><button class="btn btn-sm btn-outline-primary" onclick="csv()">Unduh CSV</button><div class="table-responsive"><table class="table"><tr><th>Nomor</th><th>Nama</th><th>NISN</th><th>HP</th><th>Status</th><th>Berkas</th></tr>${list.map(a=>`<tr><td>${e(a.nomor)}</td><td>${e(a.nama)}</td><td>${e(a.nisn)}</td><td>${e(a.hp)}</td><td><select class="form-select form-select-sm" style="min-width:210px" onchange="ubah(${a.id},this.value)">${STAT.map(x=>`<option${x==a.status?' selected':''}>${x}</option>`).join('')}</select></td><td><button class="btn btn-sm btn-outline-primary" onclick="lihatBerkas(${a.id})">Lihat</button></td></tr>`).join('')}</table></div><div id="berkas"></div></div>
+  return wrap('Dashboard admin',`${await daftarTamu()}${await formAkun()}${await formDok()}${formSlide()}${formIdentitas()}<form class="box" onsubmit="tambahFoto(event)"><h3 class="h5">Galeri foto (${df.length})</h3>${inp('judul','Judul foto')}<label class="form-label w-100">Foto (maks. 2 MB)<input class="form-control" name="foto" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn btn-primary">Unggah foto</button><div class="row g-2 mt-1">${df.map(f=>`<div class="col-6 col-md-3">${gambar(f)}<button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="hapusFoto(${f.id},'${e(f.path)}')">Hapus</button></div>`).join('')}</div></form>${formGuru()}<div class="box"><h3 class="h5">Pendaftar (${list.length})</h3><button class="btn btn-sm btn-outline-primary" onclick="csv()">Unduh CSV</button><div class="table-responsive"><table class="table"><tr><th>Nomor</th><th>Nama</th><th>NISN</th><th>HP</th><th>Status</th><th>Berkas</th></tr>${list.map(a=>`<tr><td>${e(a.nomor)}</td><td>${e(a.nama)}</td><td>${e(a.nisn)}</td><td>${e(a.hp)}</td><td><select class="form-select form-select-sm" style="min-width:210px" onchange="ubah(${a.id},this.value)">${STAT.map(x=>`<option${x==a.status?' selected':''}>${x}</option>`).join('')}</select></td><td><button class="btn btn-sm btn-outline-primary" onclick="lihatBerkas(${a.id})">Lihat</button></td></tr>`).join('')}</table></div><div id="berkas"></div></div>
 <form class="box" onsubmit="tambah(event)"><h3 class="h5">Tulis berita / pengumuman</h3><select class="form-select mb-2" name="jenis"><option value="berita">Berita</option><option value="pengumuman">Pengumuman</option></select>${inp('judul','Judul')}<label class="form-label w-100">Isi<textarea class="form-control" name="isi" rows="4" required></textarea></label>${inputFoto('Foto (boleh kosong, maks. 2 MB)')}<button class="btn btn-primary">Terbitkan</button></form>${(await berita()).map(b=>kartu(b,true)).join('')}<button class="btn btn-link" onclick="keluar()">Keluar</button>`)}
 };
 async function render(){
   const n=++seq,p=page;
-  $('nav').innerHTML=tombol('beranda')+tombol('pengumuman')+menuTurun('Profil',SUB)+['guru','berita','galeri','ppdb'].map(tombol).join('')+menuTurun('Administrasi',ADM)+menuTurun('SIMPEL55',SIM)+tombol('admin');
+  $('nav').innerHTML=tombol('beranda')+tombol('tamu')+tombol('pengumuman')+menuTurun('Profil',SUB)+['guru','berita','galeri','ppdb'].map(tombol).join('')+menuTurun('Administrasi',ADM)+menuTurun('SIMPEL55',SIM)+tombol('admin');
   const h=await V[p]();if(n==seq)$('app').innerHTML=h}
 function go(p){page=p;bukti=null;editRow=null;render();scrollTo(0,0)}
 async function rpc(ev,fn,pesan){
