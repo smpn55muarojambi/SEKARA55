@@ -24,6 +24,10 @@ header{background:#87ceeb;border-bottom:4px solid #00008b}header .btn-light{back
 #nav .btn,#nav .dropdown-item{text-transform:uppercase;color:#ffd700!important;font-weight:700}
 #nav .btn-primary{background:#ffd700;color:#00008b!important}
 #nav .dropdown-menu{background:#00008b}#nav .dropdown-item:hover{background:#1e2fb8}
+#notif{position:fixed;top:12px;right:12px;left:12px;z-index:2000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.notif{pointer-events:auto;cursor:pointer;max-width:360px;padding:.75rem 1rem;border-radius:10px;border-left:6px solid;box-shadow:0 6px 20px #0003;animation:masuk .35s ease}
+.notif.baik{background:#e8f8ee;border-color:#198754}.notif.buruk{background:#fdecec;border-color:#dc3545}
+@keyframes masuk{from{opacity:0;transform:translateX(40px)}}
 </style></head><body>
 <div class="atas noprint"><div class="container" id="top"></div></div>
 <header><div class="container py-2"><strong id="brand" class="fs-5"></strong>
@@ -57,7 +61,7 @@ const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3
 function sosmed(k,nama,ikon){const u=String(S[k]||'').trim();
   return /^https:\/\//i.test(u)?`<a href="${e(u)}" target="_blank" rel="noopener" aria-label="${nama}" title="${nama}" class="text-white d-inline-block p-1 me-2"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">${ikon}</svg></a>`:''}
 function pasang(){
-  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 12`;
+  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 13`;
   $('top').innerHTML=``+sosmed('facebook','Facebook','<path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/>')+sosmed('instagram','Instagram','<path fill="none" stroke="currentColor" stroke-width="2" d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><circle cx="17.3" cy="6.7" r="1.3"/>')}
 async function muatIdentitas(){
   const {data:r}=await db.from('settings').select('data').eq('id',1).maybeSingle();
@@ -152,7 +156,8 @@ const ADM={jadwal:'Jadwal Pelajaran',rapor:'Rapor Pendidikan',kurikulum:'Kurikul
 async function dokumen(){const {data:r,error}=await db.from('documents').select('*').order('created_at',{ascending:false});if(error){gagal(error);return[]}return r}
 const tautan=(u,l)=>u?`<a class="btn btn-sm btn-outline-primary me-2" href="${e(u)}" target="_blank" rel="noopener">${l}</a>`:'';
 const barisDok=d=>`<div class="box">${d.foto?`<img src="${e(urlFoto(d.foto))}" alt="${e(d.judul)}" loading="lazy" class="rounded mb-2" style="max-width:100%;max-height:420px">`:''}<h3 class="h5">${e(d.judul)}</h3>${d.isi?`<p style="white-space:pre-line">${e(d.isi)}</p>`:''}${tautan(d.path&&db.storage.from('dokumen').getPublicUrl(d.path).data.publicUrl,'Unduh file')}${tautan(/^https:\/\//i.test(d.link||'')?d.link:'','Buka tautan')}</div>`;
-const halamanDok=async k=>wrap(ADM[k],(await dokumen()).filter(d=>d.kategori==k).map(barisDok).join('')||'<p>Belum ada isi.</p>');
+let admList=[];
+const halamanDok=async k=>{admList=(await dokumen()).filter(d=>d.kategori==k);return wrap(ADM[k],(peran&&admList.length?tombolEkspor('adm'):'')+(admList.map(barisDok).join('')||'<p>Belum ada isi.</p>'))};
 async function tambahDok(ev){ev.preventDefault();const form=ev.target,v=data(form),f=v.berkas,g=v.berkas_foto,t=form.querySelector('button');delete v.berkas;delete v.berkas_foto;
   v.link=v.link.trim()||null;if(v.link&&!/^https:\/\//i.test(v.link))return alert('Tautan harus diawali https://');
   const ext=f&&f.size?f.name.split('.').pop().toLowerCase():'';
@@ -166,24 +171,26 @@ async function hapusDok(id){if(!confirm('Hapus isi ini?'))return;const {data:r,e
   await hapusFile(r?.[0]?.foto);if(r?.[0]?.path)await db.storage.from('dokumen').remove([r[0].path]);render()}
 const formDok=async()=>`<form class="box" onsubmit="tambahDok(event)"><h3 class="h5">Isi tab Administrasi (bisa dilihat siapa saja)</h3><select class="form-select mb-2" name="kategori">${Object.entries(ADM).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>${inp('judul','Judul')}<label class="form-label w-100">Tulisan (boleh kosong)<textarea class="form-control" name="isi" rows="4"></textarea></label>${inputFoto('Foto (boleh kosong, maks. 2 MB)')}<label class="form-label w-100">Tautan (boleh kosong)<input class="form-control" name="link" placeholder="https://"></label><label class="form-label w-100">File PDF, DOCX, atau XLSX (boleh kosong, maks. 5 MB)<input class="form-control" type="file" name="berkas" accept=".pdf,.docx,.xlsx"></label><button class="btn btn-primary">Simpan</button>${(await dokumen()).map(d=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(ADM[d.kategori])}: ${e(d.judul)}</span><button type="button" class="btn btn-sm btn-link text-danger" onclick="hapusDok(${d.id})">Hapus</button></div>`).join('')}</form>`;
 
-const SIM={pustaka:'SIMPEL55 Pustaka',sarpras:'SIMPEL55 Sarpras',surat:'SIMPEL55 Surat',siswa:'SIMPEL55 Siswa',bk:'SIMPEL55 BK',bos:'SIMPEL55 BOS',dataguru:'SIMPEL55 Guru'};
-const F={dataguru:[['nama','Nama lengkap',1],['nip','NIP'],['nuptk','NUPTK'],['jabatan','Jabatan / tugas tambahan'],['mapel','Mata pelajaran'],['status','Status',0,['PNS','PPPK','Honorer','Lainnya']],['pendidikan','Pendidikan'],['hp','No. HP'],['email','Email']],siswa:[['tahun_ajaran','Tahun ajaran',1],['nis','NIS'],['nisn','NISN'],['nama','Nama siswa',1],['jk','Jenis kelamin',0,['Laki-laki','Perempuan']],['kelas','Kelas'],['tempat_lahir','Tempat lahir'],['tanggal_lahir','Tanggal lahir',0,'date'],['alamat','Alamat'],['ortu','Nama orang tua'],['hp','No. HP orang tua'],['status','Status',0,['Aktif','Lulus','Pindah','Keluar']]],
+const SIM={pustaka:'SIMPEL55 Pustaka',sarpras:'SIMPEL55 Sarpras',surat:'SIMPEL55 Surat',siswa:'SIMPEL55 Siswa',alumni:'SIMPEL55 Alumni',bk:'SIMPEL55 BK',bos:'SIMPEL55 BOS',dataguru:'SIMPEL55 Guru'};
+const F={alumni:[['nama','Nama lengkap',1],['tempat_lahir','Tempat lahir'],['tanggal_lahir','Tanggal lahir',0,'date'],['alamat','Alamat'],['tahun_lulus','Tahun lulus',1],['lanjutan','Sekolah lanjutan'],['keterangan','Keterangan']],dataguru:[['nama','Nama lengkap',1],['nip','NIP'],['nuptk','NUPTK'],['jabatan','Jabatan / tugas tambahan'],['mapel','Mata pelajaran'],['status','Status',0,['PNS','PPPK','Honorer','Lainnya']],['pendidikan','Pendidikan'],['hp','No. HP'],['email','Email']],siswa:[['tahun_ajaran','Tahun ajaran',1],['nis','NIS'],['nisn','NISN'],['nama','Nama siswa',1],['jk','Jenis kelamin',0,['Laki-laki','Perempuan']],['kelas','Kelas'],['tempat_lahir','Tempat lahir'],['tanggal_lahir','Tanggal lahir',0,'date'],['alamat','Alamat'],['ortu','Nama orang tua'],['hp','No. HP orang tua'],['status','Status',0,['Aktif','Lulus','Pindah','Keluar']]],
 bk:[['tanggal','Tanggal',1,'date'],['nama','Nama siswa',1],['kelas','Kelas'],['layanan','Jenis layanan',0,['Konseling individu','Konseling kelompok','Bimbingan klasikal','Konsultasi','Kunjungan rumah','Lainnya']],['uraian','Uraian'],['tindak_lanjut','Tindak lanjut']],
 bos:[['tahun','Tahun anggaran',1],['jenis','Jenis',1,['Penerimaan','Realisasi']],['tanggal','Tanggal',1,'date'],['uraian','Uraian',1],['jumlah','Jumlah (Rp)',1,'number'],['keterangan','Keterangan']],pustaka:[['kode','Kode buku'],['judul','Judul buku',1],['pengarang','Pengarang'],['penerbit','Penerbit'],['tahun','Tahun terbit'],['jumlah','Jumlah',1,'number'],['rak','Rak']],
 sarpras:[['nama','Nama barang',1],['kategori','Kategori'],['lokasi','Lokasi / ruang'],['jumlah','Jumlah',1,'number'],['kondisi','Kondisi',0,['Baik','Rusak ringan','Rusak berat']],['keterangan','Keterangan']],
 surat:[['jenis','Jenis',1,['Surat masuk','Surat keluar']],['nomor','Nomor surat',1],['tanggal','Tanggal',1,'date'],['pihak','Asal / tujuan',1],['perihal','Perihal',1]]};
 let editRow=null,rows=[];
-const formLogin=j=>wrap(j,`<form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
+const formLogin=j=>wrap(j,`<div class="box" style="max-width:360px"><b>SELAMAT DATANG DI SIMPEL55</b><br><small>(Sistem Informasi Manajemen Pelayanan dan Edukasi)</small></div><form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
 async function semuaBaris(t){let r=[];for(let i=0;;i+=1000){const {data:d,error}=await db.from(t).select('*').order('id',{ascending:false}).range(i,i+999);if(error){gagal(error);break}r=r.concat(d);if(d.length<1000)break}return r}
 const isian=([k,l,w,t],v)=>`<div class="col-md-4"><label class="form-label w-100">${l}${Array.isArray(t)?`<select class="form-select" name="${k}">${t.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`:`<input class="form-control" name="${k}" type="${t||'text'}" ${t=='number'?'min="0" ':''}value="${e(v)}"${w?' required':''}>`}</label></div>`;
 async function halamanSimpel(k){
-  if(!peran)return formLogin(SIM[k]+' (khusus guru)');
-  const tulis=k=='bk'?peran=='Guru BK':k=='bos'?admin:true;
+  const umum=['pustaka','sarpras','bos'].includes(k);
+  if(!peran&&!umum){let h='';if(k=='siswa'||k=='alumni'){const {data:r}=await db.rpc('ringkasan_publik',{p:k});h=(r||[]).map(x=>`<div class="box">${k=='siswa'?'Tahun ajaran':'Lulusan'} ${e(x.kelompok)}: <b>${e(x.jumlah)} orang</b></div>`).join('')}
+    return (h?wrap(SIM[k],h):'')+formLogin(SIM[k]+' (rincian untuk warga sekolah)')}
+  const tulis=!!peran&&(k=='bk'?peran=='Guru BK':k=='bos'?admin||peran=='Kepala Sekolah':true);
   rows=await semuaBaris(k);const x=rows.find(r=>r.id==editRow)||{},url={};
   const paths=rows.filter(r=>r.path).map(r=>r.path);
   if(paths.length){const {data:u}=await db.storage.from('surat').createSignedUrls(paths,600);(u||[]).forEach((o,i)=>url[paths[i]]=o.signedUrl)}
   return wrap(SIM[k],`${ringkas(k)}<form${tulis?'':' hidden'} class="box" onsubmit="simpanBaris(event,'${k}')"><div class="row">${F[k].map(f=>isian(f,x[f[0]])).join('')}</div>${k=='surat'?'<label class="form-label w-100">Scan surat: PDF, JPG, atau PNG (maks. 5 MB)<input class="form-control" type="file" name="berkas" accept=".pdf,.jpg,.jpeg,.png"></label>':''}<button class="btn btn-primary">${x.id?'Simpan perubahan':'Tambah data'}</button>${x.id?' <button type="button" class="btn btn-link" onclick="editRow=null;render()">Batal</button>':''}</form>
-<div class="box">${tombolEkspor('simpel')}<input class="form-control mb-2" placeholder="Cari data" aria-label="Cari data" oninput="cari(this.value)"><div class="table-responsive"><table class="table"><thead><tr>${F[k].map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="isiTabel">${rows.map(r=>`<tr>${F[k].map(f=>`<td>${e(r[f[0]])}</td>`).join('')}<td class="text-nowrap">${url[r.path]?`<a href="${e(url[r.path])}" target="_blank" rel="noopener">Buka</a> `:''}<button${tulis?'':' hidden'} class="btn btn-sm btn-link" onclick="editRow=${r.id};render();scrollTo(0,0)">Ubah</button>${admin?`<button class="btn btn-sm btn-link text-danger" onclick="hapusBaris('${k}',${r.id})">Hapus</button>`:''}</td></tr>`).join('')}</tbody></table></div>Total: ${rows.length} data</div><button class="btn btn-link" onclick="keluar()">Keluar</button>`)}
+<div class="box">${peran?tombolEkspor('simpel'):''}<input class="form-control mb-2" placeholder="Cari data" aria-label="Cari data" oninput="cari(this.value)"><div class="table-responsive"><table class="table"><thead><tr>${F[k].map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="isiTabel">${rows.map(r=>`<tr>${F[k].map(f=>`<td>${e(r[f[0]])}</td>`).join('')}<td class="text-nowrap">${url[r.path]?`<a href="${e(url[r.path])}" target="_blank" rel="noopener">Buka</a> `:''}<button${tulis?'':' hidden'} class="btn btn-sm btn-link" onclick="editRow=${r.id};render();scrollTo(0,0)">Ubah</button>${admin?`<button class="btn btn-sm btn-link text-danger" onclick="hapusBaris('${k}',${r.id})">Hapus</button>`:''}</td></tr>`).join('')}</tbody></table></div>Total: ${rows.length} data</div>${peran?'<button class="btn btn-link" onclick="keluar()">Keluar</button>':''}`)}
 const cari=q=>document.querySelectorAll('#isiTabel tr').forEach(t=>t.hidden=!t.textContent.toLowerCase().includes(q.toLowerCase()));
 async function simpanBaris(ev,k){ev.preventDefault();const form=ev.target,v=data(form),f=v.berkas,t=form.querySelector('button');delete v.berkas;
   for(const x in v)if(v[x]==='')v[x]=null;const lama=rows.find(r=>r.id==editRow);let path=null;t.disabled=true;
@@ -201,11 +208,11 @@ function ringkas(k){
   return [...new Set(rows.map(r=>r.tahun))].sort().reverse().map(t=>{const j=x=>rows.filter(r=>r.tahun==t&&r.jenis==x).reduce((a,r)=>a+Number(r.jumlah),0);return `<div class="box"><b>Tahun ${e(t)}</b><br>Penerimaan ${rp(j('Penerimaan'))} · Realisasi ${rp(j('Realisasi'))} · <b>Sisa ${rp(j('Penerimaan')-j('Realisasi'))}</b></div>`}).join('')}
 let akunGuru=[];
 async function formAkun(){const {data:r}=await db.rpc('daftar_akun');akunGuru=r||[];
-  return `<form class="box" onsubmit="beriAkses(event)"><h3 class="h5">Akun guru SIMPEL55</h3><p class="small">Buat dulu akunnya di Supabase (Authentication, Users), lalu daftarkan emailnya di sini.</p>${inp('p_email','Email guru','email')}<button class="btn btn-primary">Beri akses</button>${akunGuru.map((m,i)=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(m.email)} (${e(m.role)})</span><span><button type="button" class="btn btn-sm btn-link" onclick="aturBK(${i})">${m.role=='Guru BK'?'Jadikan guru biasa':'Jadikan Guru BK'}</button><button type="button" class="btn btn-sm btn-link text-danger" onclick="cabutAkses(${i})">Cabut akses</button></span></div>`).join('')}</form>`}
+  return `<form class="box" onsubmit="beriAkses(event)"><h3 class="h5">Akun guru SIMPEL55</h3><p class="small">Buat dulu akunnya di Supabase (Authentication, Users), lalu daftarkan emailnya di sini.</p>${inp('p_email','Email guru','email')}<button class="btn btn-primary">Beri akses</button>${akunGuru.map((m,i)=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(m.email)} (${e(m.role)})</span><span><select class="form-select form-select-sm d-inline-block w-auto" aria-label="Peran" onchange="aturPeran(${i},this.value)">${['Guru','Guru BK','Kepala Sekolah'].map(o=>`<option${o==m.role?' selected':''}>${o}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-link text-danger" onclick="cabutAkses(${i})">Cabut akses</button></span></div>`).join('')}</form>`}
 async function beriAkses(ev){ev.preventDefault();const {data:n,error}=await db.rpc('beri_akses_guru',data(ev.target));if(error)return gagal(error);if(!n)return alert('Email belum ada di Supabase, atau sudah punya akses');render()}
 async function cabutAkses(i){if(!confirm('Cabut akses guru ini?'))return;const {error}=await db.rpc('cabut_akses_guru',{p_email:akunGuru[i].email});if(error)return gagal(error);render()}
 
-async function aturBK(i){const m=akunGuru[i];const {error}=await db.rpc('atur_bk',{p_email:m.email,p_bk:m.role!='Guru BK'});if(error)return gagal(error);render()}
+async function aturPeran(i,r){const {error}=await db.rpc('atur_peran',{p_email:akunGuru[i].email,p_role:r});if(error)return gagal(error);alert('Peran disimpan');render()}
 
 function peta(){const t=String(S.titikPeta||'').replace(/\s/g,'');if(!/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(t))return '';
   return `<div class="container mt-3"><h2 class="judul h4">Lokasi Sekolah</h2><div class="box p-2"><iframe title="Peta lokasi sekolah" src="https://maps.google.com/maps?q=${t}&z=15&output=embed" loading="lazy" style="width:100%;height:360px;border:0"></iframe><a class="btn btn-sm btn-primary mt-2" href="https://www.google.com/maps/dir/?api=1&destination=${t}" target="_blank" rel="noopener">Petunjuk arah</a></div></div>`}
@@ -223,7 +230,7 @@ async function kirimTamu(ev){ev.preventDefault();if(!adaTtd)return alert('Tanda 
 let tamuList=[];
 async function daftarTamu(){const {data:r,error}=await db.from('tamu').select('*').order('created_at',{ascending:false}).limit(200);tamuList=r||[];
   if(error)return '<div class="box">Buku tamu belum bisa dibaca. Jalankan buku-tamu.sql.</div>';
-  return `<div class="box"><h3 class="h5">Buku tamu (${tamuList.length} terbaru)</h3>${tombolEkspor('tamu')}<div class="table-responsive"><table class="table"><tr>${KT.map(k=>`<th>${k[1]}</th>`).join('')}<th>Tanda tangan</th><th></th></tr>${tamuList.map(r=>`<tr>${KT.map(([k])=>`<td>${e(r[k])}</td>`).join('')}<td>${String(r.ttd||'').startsWith('data:image/png;base64,')?`<img src="${e(r.ttd)}" alt="Tanda tangan" style="width:120px">`:''}</td><td><button class="btn btn-sm btn-link text-danger" onclick="hapusTamu(${r.id})">Hapus</button></td></tr>`).join('')}</table></div></div>`}
+  return `<div class="box"><h3 class="h5">Buku tamu (${tamuList.length} terbaru)</h3>${tombolEkspor('tamu')}<div class="table-responsive"><table class="table"><tr>${KT.map(k=>`<th>${k[1]}</th>`).join('')}<th>Tanda tangan</th><th></th></tr>${tamuList.map(r=>`<tr>${KT.map(([k])=>`<td>${e(r[k])}</td>`).join('')}<td>${String(r.ttd||'').startsWith('data:image/png;base64,')?`<img src="${e(r.ttd)}" alt="Tanda tangan" style="width:120px">`:''}</td><td><button${admin?'':' hidden'} class="btn btn-sm btn-link text-danger" onclick="hapusTamu(${r.id})">Hapus</button></td></tr>`).join('')}</table></div></div>`}
 async function hapusTamu(id){if(!confirm('Hapus data tamu ini?'))return;const {error}=await db.from('tamu').delete().eq('id',id);if(error)return gagal(error);render()}
 function csvTamu(){const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',k=KT.map(x=>x[0]),a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...tamuList.map(r=>k.map(x=>r[x]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='buku-tamu.csv';a.click()}
@@ -237,6 +244,7 @@ const tombolEkspor=x=>`<div class="mb-2">${[['xlsx','Excel'],['doc','Word'],['ce
 function ekspor(x,jenis){
   let judul,kol,isi;
   if(x=='tamu'){judul='Buku Tamu';kol=KT;isi=tamuList}
+  else if(x=='adm'){judul=ADM[page];kol=[['judul','Judul'],['isi','Tulisan'],['link','Tautan']];isi=admList}
   else if(x=='ppdb'){judul='Pendaftar PPDB';kol=[['nomor','Nomor'],['nama','Nama'],['nisn','NISN'],['tanggal_lahir','Tanggal lahir'],['asal_sekolah','Asal sekolah'],['hp','No. HP'],['status','Status']];isi=list}
   else{judul=SIM[page];kol=F[page];const tr=[...document.querySelectorAll('#isiTabel tr')];isi=rows.filter((r,i)=>!tr[i]?.hidden)}
   const tabel=[kol.map(k=>k[1]),...isi.map(r=>kol.map(k=>String(r[k[0]]??'')))];
@@ -245,9 +253,13 @@ function ekspor(x,jenis){
   if(jenis=='doc'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download=judul+'.doc';return a.click()}
   const w=window.open('','_blank');if(!w)return alert('Izinkan pop-up untuk mencetak');w.document.write(html);w.document.close();w.focus();w.print()}
 
+globalThis.alert=m=>{const t=document.createElement('div'),buruk=/gagal|salah|harus|tidak|belum|maksimal|isi dulu|terkunci|sudah terdaftar/i.test(m);
+  t.className='notif '+(buruk?'buruk':'baik');t.setAttribute('role','alert');t.textContent=(buruk?'⚠ ':'✓ ')+m;t.onclick=()=>t.remove();
+  let w=$('notif');if(!w){w=document.createElement('div');w.id='notif';document.body.appendChild(w)}w.appendChild(t);setTimeout(()=>t.remove(),6000)};
+
 const V={
 sandi:async()=>wrap('Ganti password',`<form class="box" style="max-width:360px" onsubmit="gantiSandi(event)">${sandi('baru')}<button class="btn btn-primary">Simpan password</button></form>`),
-tamu:async()=>halamanTamu(),
+tamu:async()=>halamanTamu()+(peran?`<div class="container">${await daftarTamu()}</div>`:''),
 ...Object.fromEntries(Object.keys(SIM).map(k=>[k,()=>halamanSimpel(k)])),
 ...Object.fromEntries(Object.keys(ADM).map(k=>[k,()=>halamanDok(k)])),
 pengumuman:async()=>wrap('Pengumuman',await semua('pengumuman')),
@@ -271,7 +283,7 @@ ppdb:async()=>wrap('PPDB online',`${bukti?`<div class="box"><h3 class="h5">Bukti
 <div class="col-md-5"><form class="box" onsubmit="cek(event)"><h3 class="h5">Cek status</h3>${inp('p_nomor','Nomor pendaftaran')}${inp('p_pin','PIN')}<button class="btn btn-outline-primary">Cek status</button></form></div></div>`),
 admin:async()=>{
   if(peran&&!admin)return wrap('Admin','<p>Akun guru tidak bisa membuka menu Admin.</p><button class="btn btn-link" onclick="keluar()">Keluar</button>');
-  if(!admin)return wrap('Login admin',`<form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
+  if(!admin)return wrap('Login admin',`<div class="box" style="max-width:360px"><b>SELAMAT DATANG DI SIMPEL55</b><br><small>(Sistem Informasi Manajemen Pelayanan dan Edukasi)</small></div><form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
   const {data:r,error}=await db.from('ppdb_applicants').select('*').order('created_at',{ascending:false});
   if(error)gagal(error);list=r||[];
   daftarGuru=await guru();const df=await foto();
@@ -310,5 +322,5 @@ function csv(){
   a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...list.map(r=>k.map(x=>r[x]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
   a.download='pendaftar.csv';a.click()}
 db.auth.onAuthStateChange(ev=>{if(ev=='PASSWORD_RECOVERY'){page='sandi';render()}});
-pasang();render();muatIdentitas();cekAdmin().then(v=>{admin=v;if(page=='admin'||SIM[page])render()});
+pasang();render();muatIdentitas();cekAdmin().then(v=>{admin=v;if(page=='admin'||page=='tamu'||SIM[page]||ADM[page])render()});
 </script></body></html>
