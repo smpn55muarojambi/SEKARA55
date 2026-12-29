@@ -53,7 +53,28 @@ async function guru(){
 async function tambahGuru(ev){ev.preventDefault();const {error}=await db.from('teachers').insert(data(ev.target));if(error)return gagal(error);render()}
 async function hapusGuru(id){if(!confirm('Hapus guru ini?'))return;const {error}=await db.from('teachers').delete().eq('id',id);if(error)return gagal(error);render()}
 
+async function foto(){
+  const {data:r,error}=await db.from('galleries').select('*').order('created_at',{ascending:false});
+  if(error){gagal(error);return[]}return r}
+const urlFoto=p=>db.storage.from('public-media').getPublicUrl(p).data.publicUrl;
+const gambar=f=>`<img src="${e(urlFoto(f.path))}" alt="${e(f.judul)}" loading="lazy" class="w-100 rounded" style="aspect-ratio:4/3;object-fit:cover"><div class="mt-1">${e(f.judul)}</div>`;
+async function tambahFoto(ev){ev.preventDefault();
+  const f=ev.target.foto.files[0],tombol=ev.target.querySelector('button');
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type];
+  if(!ext||f.size>2097152)return alert('Foto harus JPG, PNG, atau WebP, maksimal 2 MB');
+  tombol.disabled=true;
+  const path=crypto.randomUUID()+'.'+ext;
+  let {error}=await db.storage.from('public-media').upload(path,f);
+  if(!error){({error}=await db.from('galleries').insert({judul:ev.target.judul.value,path}));
+    if(error)await db.storage.from('public-media').remove([path])}
+  tombol.disabled=false;if(error)return gagal(error);render()}
+async function hapusFoto(id,path){if(!confirm('Hapus foto ini?'))return;
+  let {error}=await db.storage.from('public-media').remove([path]);
+  if(!error)({error}=await db.from('galleries').delete().eq('id',id));
+  if(error)return gagal(error);render()}
+
 const V={
+galeri:async()=>wrap('Galeri foto',`<div class="row g-3">${(await foto()).map(f=>`<div class="col-6 col-md-4"><a href="${e(urlFoto(f.path))}" target="_blank" rel="noopener" class="text-reset text-decoration-none">${gambar(f)}</a></div>`).join('')||'<p>Belum ada foto.</p>'}</div>`),
 guru:async()=>wrap('Guru',`<div class="row">${(await guru()).map(g=>`<div class="col-6 col-md-3"><div class="box"><b>${e(g.nama)}</b><br>${e(g.mapel)}</div></div>`).join('')||'<p>Belum ada data guru.</p>'}</div>`),
 beranda:async()=>`<section class="hero py-5"><div class="container"><h1>${e(S.nama)}</h1><p class="lead">${e(S.visi)}</p><button class="btn btn-light" onclick="go('ppdb')">Daftar PPDB</button></div></section>`+(S.sambutan?wrap('Sambutan kepala sekolah',`<div class="box"><span style="white-space:pre-line">${e(S.sambutan)}</span><div class="fw-bold mt-2">${e(S.kepsek)}</div></div>`):'')+wrap('Berita terbaru',await semua()),
 profil:async()=>wrap('Profil sekolah',`<div class="box"><h3 class="h5">Visi</h3><p>${e(S.visi)}</p><h3 class="h5">Misi</h3><p style="white-space:pre-line">${e(S.misi)}</p>NPSN ${e(S.npsn)}, akreditasi ${e(S.akreditasi)}</div>`),
@@ -65,13 +86,13 @@ admin:async()=>{
   if(!admin)return wrap('Login admin',`<form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
   const {data:r,error}=await db.from('ppdb_applicants').select('*').order('created_at',{ascending:false});
   if(error)gagal(error);list=r||[];
-  const dg=await guru();
-  return wrap('Dashboard admin',`${formIdentitas()}<form class="box" onsubmit="tambahGuru(event)"><h3 class="h5">Data guru (${dg.length})</h3>${inp('nama','Nama guru')}${inp('mapel','Mata pelajaran')}<button class="btn btn-primary">Tambah guru</button>${dg.map(g=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(g.nama)}, ${e(g.mapel)}</span><button type="button" class="btn btn-sm btn-link text-danger" onclick="hapusGuru(${g.id})">Hapus</button></div>`).join('')}</form><div class="box"><h3 class="h5">Pendaftar (${list.length})</h3><button class="btn btn-sm btn-outline-primary" onclick="csv()">Unduh CSV</button><div class="table-responsive"><table class="table"><tr><th>Nomor</th><th>Nama</th><th>NISN</th><th>HP</th><th>Status</th></tr>${list.map(a=>`<tr><td>${e(a.nomor)}</td><td>${e(a.nama)}</td><td>${e(a.nisn)}</td><td>${e(a.hp)}</td><td><select class="form-select form-select-sm" style="min-width:210px" onchange="ubah(${a.id},this.value)">${STAT.map(x=>`<option${x==a.status?' selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table></div></div>
+  const dg=await guru(),df=await foto();
+  return wrap('Dashboard admin',`${formIdentitas()}<form class="box" onsubmit="tambahFoto(event)"><h3 class="h5">Galeri foto (${df.length})</h3>${inp('judul','Judul foto')}<label class="form-label w-100">Foto (maks. 2 MB)<input class="form-control" name="foto" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn btn-primary">Unggah foto</button><div class="row g-2 mt-1">${df.map(f=>`<div class="col-6 col-md-3">${gambar(f)}<button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="hapusFoto(${f.id},'${e(f.path)}')">Hapus</button></div>`).join('')}</div></form><form class="box" onsubmit="tambahGuru(event)"><h3 class="h5">Data guru (${dg.length})</h3>${inp('nama','Nama guru')}${inp('mapel','Mata pelajaran')}<button class="btn btn-primary">Tambah guru</button>${dg.map(g=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(g.nama)}, ${e(g.mapel)}</span><button type="button" class="btn btn-sm btn-link text-danger" onclick="hapusGuru(${g.id})">Hapus</button></div>`).join('')}</form><div class="box"><h3 class="h5">Pendaftar (${list.length})</h3><button class="btn btn-sm btn-outline-primary" onclick="csv()">Unduh CSV</button><div class="table-responsive"><table class="table"><tr><th>Nomor</th><th>Nama</th><th>NISN</th><th>HP</th><th>Status</th></tr>${list.map(a=>`<tr><td>${e(a.nomor)}</td><td>${e(a.nama)}</td><td>${e(a.nisn)}</td><td>${e(a.hp)}</td><td><select class="form-select form-select-sm" style="min-width:210px" onchange="ubah(${a.id},this.value)">${STAT.map(x=>`<option${x==a.status?' selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table></div></div>
 <form class="box" onsubmit="tambah(event)"><h3 class="h5">Tulis berita</h3>${inp('judul','Judul')}<label class="form-label w-100">Isi<textarea class="form-control" name="isi" rows="4" required></textarea></label><button class="btn btn-primary">Terbitkan</button></form>${(await berita()).map(b=>kartu(b,true)).join('')}<button class="btn btn-link" onclick="keluar()">Keluar</button>`)}
 };
 async function render(){
   const n=++seq,p=page;
-  $('nav').innerHTML=['beranda','profil','guru','berita','ppdb','admin'].map(x=>`<button class="btn btn-sm ${x==p?'btn-primary':'btn-light'}" onclick="go('${x}')">${x=='ppdb'?'PPDB':x[0].toUpperCase()+x.slice(1)}</button>`).join('');
+  $('nav').innerHTML=['beranda','profil','guru','berita','galeri','ppdb','admin'].map(x=>`<button class="btn btn-sm ${x==p?'btn-primary':'btn-light'}" onclick="go('${x}')">${x=='ppdb'?'PPDB':x[0].toUpperCase()+x.slice(1)}</button>`).join('');
   const h=await V[p]();if(n==seq)$('app').innerHTML=h}
 function go(p){page=p;bukti=null;render();scrollTo(0,0)}
 async function rpc(ev,fn,pesan){
