@@ -28,6 +28,17 @@ header{background:#87ceeb;border-bottom:4px solid #00008b}header .btn-light{back
 .notif{pointer-events:auto;cursor:pointer;max-width:360px;padding:.75rem 1rem;border-radius:10px;border-left:6px solid;box-shadow:0 6px 20px #0003;animation:masuk .35s ease}
 .notif.baik{background:#e8f8ee;border-color:#198754}.notif.buruk{background:#fdecec;border-color:#dc3545}
 @keyframes masuk{from{opacity:0;transform:translateX(40px)}}
+.jamwrap{background:#00008b;color:#fff;padding:.4rem 0;font-size:.9rem}.jam{font-variant-numeric:tabular-nums}
+.ticker{display:flex;background:#fff;border-bottom:2px solid #b8cde0;overflow:hidden;white-space:nowrap}.ticker b{background:#ffd700;padding:.4rem 1rem;z-index:1}.ticker div{flex:1;overflow:hidden;padding:.4rem 0}.ticker span{display:inline-block;padding-left:100%;animation:jalan 25s linear infinite}.ticker:hover span{animation-play-state:paused}
+@keyframes jalan{to{transform:translateX(-100%)}}
+.portal{height:100%;background:#fff;border:2px solid #b8cde0;border-radius:16px;overflow:hidden;transition:transform .25s,box-shadow .25s;animation:naik .6s ease both}.portal:hover{transform:translateY(-5px);box-shadow:0 14px 30px #00008b26}
+.portal .gbr{display:block;overflow:hidden;aspect-ratio:16/10}.portal .gbr img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.portal:hover .gbr img{transform:scale(1.07)}
+@media(min-width:768px){.portal.utama:not(.tanpa){display:grid;grid-template-columns:3fr 2fr}.portal.utama .gbr{aspect-ratio:auto;min-height:320px}.portal.utama h3{font-size:1.6rem;font-weight:800}}
+.label{background:#87ceeb;color:#00008b;border-radius:20px;padding:2px 10px;font-size:.75rem;font-weight:700}
+.baca summary{cursor:pointer}.baca[open] .cuplik{display:none}
+.hero,.angka,.pintas{animation:naik .6s ease both}.pintas{transition:transform .2s}.pintas:hover{transform:translateY(-4px);background:#e6f5fc}
+@keyframes naik{from{opacity:0;transform:translateY(18px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ticker span{padding-left:1rem}}
 </style></head><body>
 <div class="atas noprint"><div class="container" id="top"></div></div>
 <header><div class="container py-2"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><strong id="brand" class="fs-5"></strong><div class="text-end" style="color:#00008b"><b>SEKARA55</b><br><small>(Sistem Elektronik Kegiatan Akademik dan Administrasi)</small></div></div>
@@ -61,7 +72,7 @@ const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3
 function sosmed(k,nama,ikon){const u=String(S[k]||'').trim();
   return /^https:\/\//i.test(u)?`<a href="${e(u)}" target="_blank" rel="noopener" aria-label="${nama}" title="${nama}" class="text-white d-inline-block p-1 me-2"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">${ikon}</svg></a>`:''}
 function pasang(){
-  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 14`;
+  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 15`;
   $('top').innerHTML=``+sosmed('facebook','Facebook','<path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/>')+sosmed('instagram','Instagram','<path fill="none" stroke="currentColor" stroke-width="2" d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><circle cx="17.3" cy="6.7" r="1.3"/>')}
 async function muatIdentitas(){
   const {data:r}=await db.from('settings').select('data').eq('id',1).maybeSingle();
@@ -263,12 +274,13 @@ function video(u){u=String(u||'').trim();if(!/^https:\/\//i.test(u))return '';
   if(src)return `<iframe src="${src}" title="Video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" class="w-100 rounded mb-2 border-0" style="aspect-ratio:16/9"></iframe>`;
   if(/\.(mp4|webm)(\?|$)/i.test(u))return `<video src="${e(u)}" controls preload="metadata" class="w-100 rounded mb-2"></video>`;
   return `<p><a class="btn btn-sm btn-outline-primary" href="${e(u)}" target="_blank" rel="noopener">Buka tautan ↗</a></p>`}
-const bar=a=>{const th=[...new Set(a.map(x=>String(x||'').slice(0,4)).filter(Boolean))].sort().reverse(),bl=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const bar=a=>{if(!peran||['beranda','berita','pengumuman','galeri','video'].includes(page))return '';
+  const th=[...new Set(a.map(x=>String(x||'').slice(0,4)).filter(Boolean))].sort().reverse(),bl=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   return `<div class="d-flex flex-wrap gap-2 mb-2 noprint"><select class="form-select form-select-sm w-auto bln" aria-label="Bulan" onchange="saring(this)"><option value="">Semua bulan</option>${bl.map((n,i)=>`<option value="${String(i+1).padStart(2,'0')}">${n}</option>`).join('')}</select><select class="form-select form-select-sm w-auto thn" aria-label="Tahun" onchange="saring(this)"><option value="">Semua tahun</option>${th.map(t=>`<option>${e(t)}</option>`).join('')}</select></div>`};
 function saring(el){const w=el.closest('.wadah'),b=w.querySelector('.bln').value,t=w.querySelector('.thn').value;
   w.querySelectorAll('[data-t]').forEach(x=>{const d=x.dataset.t;x.classList.toggle('d-none',!!((b&&d.slice(5,7)!=b)||(t&&d.slice(0,4)!=t)))})}
 const tampak=k=>!document.querySelector(`[data-i="${k}"]`)?.classList.contains('d-none');
-async function daftarTulisan(j){const r=(await berita()).filter(b=>(b.jenis||'berita')==j);return `<div class="wadah">${bar(r.map(b=>b.created_at))}${r.map(b=>kartu(b)).join('')||`<p>Belum ada ${j}.</p>`}</div>`}
+async function daftarTulisan(j){const r=(await berita()).filter(b=>(b.jenis||'berita')==j);return `<div class="row g-4">${r.map(kartuPortal).join('')||`<p>Belum ada ${j}.</p>`}</div>`}
 async function videoList(){const {data:r,error}=await db.from('videos').select('*').order('created_at',{ascending:false});if(error){gagal(error);return[]}return r}
 const srcVideo=v=>v.path?db.storage.from('video').getPublicUrl(v.path).data.publicUrl:v.link;
 async function halamanVideo(){const r=await videoList();return wrap('Video',`<div class="wadah">${bar(r.map(v=>v.created_at))}<div class="row">${r.map(v=>`<div class="col-md-6" data-t="${e(v.created_at)}"><div class="box">${v.path?`<video src="${e(srcVideo(v))}" controls preload="metadata" class="w-100 rounded mb-2"></video>`:video(v.link)}<b>${e(v.judul)}</b></div></div>`).join('')||'<p>Belum ada video.</p>'}</div></div>`)}
@@ -280,6 +292,12 @@ async function tambahVideo(ev){ev.preventDefault();const form=ev.target,v=data(f
 async function hapusVideo(id){if(!confirm('Hapus video ini?'))return;const {data:r,error}=await db.from('videos').delete().eq('id',id).select();if(error)return gagal(error);if(r?.[0]?.path)await db.storage.from('video').remove([r[0].path]);render()}
 const formVideo=async()=>`<form class="box" onsubmit="tambahVideo(event)"><h3 class="h5">Video</h3>${inp('judul','Judul video')}<label class="form-label w-100">Tautan YouTube / Google Drive<input class="form-control" name="link" placeholder="https://"></label><label class="form-label w-100">Atau unggah MP4 / WebM (maks. 50 MB)<input class="form-control" type="file" name="berkas" accept="video/mp4,video/webm"></label><button class="btn btn-primary">Simpan video</button>${(await videoList()).map(v=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(v.judul)}</span><button type="button" class="btn btn-sm btn-link text-danger" onclick="hapusVideo(${v.id})">Hapus</button></div>`).join('')}</form>`;
 
+const isiBerita=b=>{const t=String(b.isi||'');return t.length<=140?`<p class="mb-0" style="white-space:pre-line">${e(t)}</p>`:`<details class="baca"><summary><span class="cuplik">${e(t.slice(0,140))}…</span> <b>Selengkapnya</b></summary><p class="mb-0 mt-2" style="white-space:pre-line">${e(t)}</p></details>`};
+const tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+const kartuPortal=(b,i)=>`<div class="${i?'col-md-6 col-lg-4':'col-12'}" data-t="${e(b.created_at)}"><article class="portal ${i?'':'utama'} ${b.foto?'':'tanpa'}">${b.foto?`<a class="gbr" href="${e(urlFoto(b.foto))}" target="_blank" rel="noopener"><img src="${e(urlFoto(b.foto))}" alt="${e(b.judul)}" loading="lazy"></a>`:''}<div class="p-3"><span class="label">${b.jenis=='pengumuman'?'Pengumuman':'Berita'}</span> <small class="text-muted">${tgl(b.created_at)}</small><h3 class="h5 mt-2">${e(b.judul)}</h3>${video(b.link)}${isiBerita(b)}</div></article></div>`;
+const jam=()=>{const w=new Date(),o={timeZone:'Asia/Jakarta'};return `${w.toLocaleDateString('id-ID',{...o,weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${w.toLocaleTimeString('id-ID',o)} WIB`};
+setInterval(()=>document.querySelectorAll('.jam').forEach(x=>x.textContent=jam()),1000);
+
 const V={
 video:()=>halamanVideo(),
 sandi:async()=>wrap('Ganti password',`<form class="box" style="max-width:360px" onsubmit="gantiSandi(event)">${sandi('baru')}<button class="btn btn-primary">Simpan password</button></form>`),
@@ -289,14 +307,17 @@ tamu:async()=>halamanTamu()+(peran?`<div class="container">${await daftarTamu()}
 pengumuman:async()=>wrap('Pengumuman',await daftarTulisan('pengumuman')),
 galeri:async()=>{const r=await foto();return wrap('Galeri foto',`<div class="wadah">${bar(r.map(f=>f.created_at))}<div class="row g-3">${r.map(f=>`<div class="col-6 col-md-4" data-t="${e(f.created_at)}"><a href="${e(urlFoto(f.path))}" target="_blank" rel="noopener" class="text-reset text-decoration-none">${gambar(f)}</a></div>`).join('')||'<p>Belum ada foto.</p>'}</div></div>`)},
 guru:async()=>wrap('Guru',`<div class="row">${(await guru()).map(g=>`<div class="col-6 col-md-3"><div class="box text-center h-100">${fotoOrang(g.foto,g.nama,150)}<div><b>${e(g.nama)}</b><br>${e(g.mapel)}${g.tugas?`<div class="small text-muted">${e(g.tugas)}</div>`:''}</div></div></div>`).join('')||'<p>Belum ada data guru.</p>'}</div>`),
-beranda:async()=>{const [g,br,pg]=[await guru(),await semua(),await semua('pengumuman')];
+beranda:async()=>{const g=await guru(),semuaTulisan=await berita(),{data:rs}=await db.rpc('ringkasan_publik',{p:'siswa'}),sw=rs?.[0];
+const br=semuaTulisan.filter(b=>(b.jenis||'berita')=='berita').slice(0,4),pg=semuaTulisan.filter(b=>b.jenis=='pengumuman').slice(0,3);
 const pintas=[['📜','Sejarah','sejarah'],['🎯','Visi Misi','visimisi'],['📢','Pengumuman','pengumuman'],['📝','PPDB','ppdb'],['📰','Berita','berita'],['🖼️','Galeri','galeri'],['⚽','Ekstra','ekskul'],['🏆','Prestasi','prestasi']];
 const n=t=>String(t||'').split('\n').filter(x=>x.trim()).length;
 return `${S.slides.length?`<div class="slide lebar">${S.slides.map((p,i)=>`<img src="${e(urlFoto(p))}" alt="Kegiatan sekolah" class="${i?'':'on'}">`).join('')}</div>`:''}
+<div class="jamwrap"><div class="container d-flex flex-wrap justify-content-between gap-2"><span class="jam">${jam()}</span><span>Jumlah siswa: <b>${sw?e(sw.jumlah):'-'}</b></span></div></div>
+${pg.length?`<div class="ticker"><b>INFO</b><div><span>${pg.map(x=>e(x.judul)).join(' &nbsp;•&nbsp; ')}</span></div></div>`:''}
 <div class="container py-4 text-center"><h1 class="judul">Selamat Datang di ${e(S.nama)}</h1><p>${e(S.visi)}</p><div class="row g-3">${pintas.map(([ik,l,k])=>`<div class="col-3"><button class="pintas" onclick="go('${k}')"><span>${ik}</span>${l}</button></div>`).join('')}</div></div>
 <div class="container"><div class="row g-3"><div class="col-md-4 text-center"><div class="box h-100">${fotoOrang(S.fotoKepsek,S.kepsek,220)}<h2 class="h5">Kepala Sekolah</h2>${e(S.kepsek)}</div></div><div class="col-md-8">${[['Sambutan',S.sambutan],['Visi',S.visi],['Misi',S.misi]].map(([l,t],i)=>`<details class="box"${i?'':' open'}><summary class="fw-bold">${l} ▾</summary><p class="mt-2 mb-0" style="white-space:pre-line">${e(t||'Belum diisi.')}</p></details>`).join('')}</div></div></div>
-<div class="angka my-3"><div class="container"><div class="row text-center">${[[g.length,'Tenaga Pendidik'],[n(S.ekskul),'Ekstrakurikuler'],[n(S.prestasi),'Prestasi']].map(([x,l])=>`<div class="col-4"><div class="h2 mb-0">${x}</div>${l}</div>`).join('')}</div></div></div>
-<div class="container"><div class="row g-3"><div class="col-md-6"><h2 class="judul h4">Berita</h2>${br}</div><div class="col-md-6"><h2 class="judul h4">Pengumuman</h2>${pg}</div></div></div>${peta()}`},
+<div class="angka my-3"><div class="container"><div class="row text-center">${[[sw?sw.jumlah:0,sw?'Siswa '+sw.kelompok:'Siswa'],[g.length,'Tenaga Pendidik'],[n(S.ekskul),'Ekstrakurikuler'],[n(S.prestasi),'Prestasi']].map(([x,l])=>`<div class="col-6 col-md-3"><div class="h2 mb-0 fw-bold">${e(x)}</div>${e(l)}</div>`).join('')}</div></div></div>
+${[['Berita Terbaru','berita',br],['Pengumuman','pengumuman',pg]].map(([j,k,r])=>`<div class="container mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="judul h4 mb-0">${j}</h2><button class="btn btn-sm btn-primary" onclick="go('${k}')">Lihat semua</button></div><div class="row g-4">${r.map(kartuPortal).join('')||'<p>Belum ada tulisan.</p>'}</div></div>`).join('')}${peta()}`},
 sejarah:async()=>wrap('Sejarah sekolah',`<div class="box" style="white-space:pre-line">${e(S.sejarah||'Belum diisi.')}</div>`),
 visimisi:async()=>wrap('Visi dan misi',`<div class="box"><h3 class="h5">Visi</h3><p>${e(S.visi)}</p><h3 class="h5">Misi</h3><p style="white-space:pre-line">${e(S.misi)}</p>NPSN ${e(S.npsn)}, akreditasi ${e(S.akreditasi)}</div>`),
 prestasi:async()=>wrap('Prestasi',daftarBaris(S.prestasi)),
