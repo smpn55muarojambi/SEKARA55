@@ -72,7 +72,7 @@ const formIdentitas=()=>`<form class="box" onsubmit="simpanIdentitas(event)"><h3
 function sosmed(k,nama,ikon){const u=String(S[k]||'').trim();
   return /^https:\/\//i.test(u)?`<a href="${e(u)}" target="_blank" rel="noopener" aria-label="${nama}" title="${nama}" class="text-white d-inline-block p-1 me-2"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">${ikon}</svg></a>`:''}
 function pasang(){
-  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 16`;
+  document.title=S.nama;$('brand').textContent=S.nama;$('foot').textContent=`${S.nama}, ${S.alamat}. Telp ${S.telp}. Email ${S.email} · Versi 17`;
   $('top').innerHTML=``+sosmed('facebook','Facebook','<path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/>')+sosmed('instagram','Instagram','<path fill="none" stroke="currentColor" stroke-width="2" d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><circle cx="17.3" cy="6.7" r="1.3"/>')}
 async function muatIdentitas(){
   const {data:r}=await db.from('settings').select('data').eq('id',1).maybeSingle();
@@ -189,7 +189,7 @@ bos:[['tahun','Tahun anggaran',1],['jenis','Jenis',1,['Penerimaan','Realisasi']]
 sarpras:[['nama','Nama barang',1],['kategori','Kategori'],['lokasi','Lokasi / ruang'],['jumlah','Jumlah',1,'number'],['kondisi','Kondisi',0,['Baik','Rusak ringan','Rusak berat']],['keterangan','Keterangan']],
 surat:[['jenis','Jenis',1,['Surat masuk','Surat keluar']],['nomor','Nomor surat',1],['tanggal','Tanggal',1,'date'],['pihak','Asal / tujuan',1],['perihal','Perihal',1]]};
 let editRow=null,rows=[];
-const formLogin=j=>wrap(j,`<div class="box" style="max-width:360px"><b>SELAMAT DATANG DI SEKARA55</b><br><small>(Sistem Elektronik Kegiatan Akademik dan Administrasi)</small></div><form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
+const formLogin=j=>wrap(j,`<div class="box" style="max-width:360px"><b>SELAMAT DATANG DI SEKARA55</b><br><small>(Sistem Elektronik Kegiatan Akademik dan Administrasi)</small></div><form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','NIP atau email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
 async function semuaBaris(t){let r=[];for(let i=0;;i+=1000){const {data:d,error}=await db.from(t).select('*').order('id',{ascending:false}).range(i,i+999);if(error){gagal(error);break}r=r.concat(d);if(d.length<1000)break}return r}
 const isian=([k,l,w,t],v)=>`<div class="col-md-4"><label class="form-label w-100">${l}${Array.isArray(t)?`<select class="form-select" name="${k}">${t.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`:`<input class="form-control" name="${k}" type="${t||'text'}" ${t=='number'?'min="0" ':''}value="${e(v)}"${w?' required':''}>`}</label></div>`;
 async function halamanSimpel(k){
@@ -200,7 +200,7 @@ async function halamanSimpel(k){
   const paths=rows.filter(r=>r.path).map(r=>r.path);
   if(paths.length){const {data:u}=await db.storage.from('surat').createSignedUrls(paths,600);(u||[]).forEach((o,i)=>url[paths[i]]=o.signedUrl)}
   return wrap(SIM[k],`${ringkas(k)}<form${tulis?'':' hidden'} class="box" onsubmit="simpanBaris(event,'${k}')"><div class="row">${F[k].map(f=>isian(f,x[f[0]])).join('')}</div>${k=='surat'?'<label class="form-label w-100">Scan surat: PDF, JPG, atau PNG (maks. 5 MB)<input class="form-control" type="file" name="berkas" accept=".pdf,.jpg,.jpeg,.png"></label>':''}<button class="btn btn-primary">${x.id?'Simpan perubahan':'Tambah data'}</button>${x.id?' <button type="button" class="btn btn-link" onclick="editRow=null;render()">Batal</button>':''}</form>
-<div class="box wadah">${bar(rows.map(r=>r.tanggal||r.created_at))}${peran?tombolEkspor('simpel'):''}<input class="form-control mb-2" placeholder="Cari data" aria-label="Cari data" oninput="cari(this.value)"><div class="table-responsive"><table class="table"><thead><tr>${F[k].map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="isiTabel">${rows.map(r=>`<tr data-t="${e(r.tanggal||r.created_at)}">${F[k].map(f=>`<td>${e(r[f[0]])}</td>`).join('')}<td class="text-nowrap">${url[r.path]?`<a href="${e(url[r.path])}" target="_blank" rel="noopener">Buka</a> `:''}<button${tulis?'':' hidden'} class="btn btn-sm btn-link" onclick="editRow=${r.id};render();scrollTo(0,0)">Ubah</button>${admin?`<button class="btn btn-sm btn-link text-danger" onclick="hapusBaris('${k}',${r.id})">Hapus</button>`:''}</td></tr>`).join('')}</tbody></table></div>Total: ${rows.length} data</div>${peran?'<button class="btn btn-link" onclick="keluar()">Keluar</button>':''}`)}
+<div class="box wadah">${bar(rows.map(r=>r.tanggal||r.created_at))}${peran?tombolEkspor('simpel'):''}<input class="form-control mb-2" placeholder="Cari data" aria-label="Cari data" oninput="cari(this.value)"><div class="table-responsive"><table class="table"><thead><tr>${F[k].map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody id="isiTabel">${rows.map(r=>`<tr data-t="${e(r.tanggal||r.created_at)}">${F[k].map(f=>`<td>${e(r[f[0]])}</td>`).join('')}<td class="text-nowrap">${url[r.path]?`<a href="${e(url[r.path])}" target="_blank" rel="noopener">Buka</a> `:''}<button${tulis?'':' hidden'} class="btn btn-sm btn-link" onclick="editRow=${r.id};render();scrollTo(0,0)">Ubah</button>${admin?`<button class="btn btn-sm btn-link text-danger" onclick="hapusBaris('${k}',${r.id})">Hapus</button>`:''}</td></tr>`).join('')}</tbody></table></div>Total: ${rows.length} data</div>${peran?'<button class="btn btn-link" onclick="go(\'sandi\')">Ganti password</button><button class="btn btn-link" onclick="keluar()">Keluar</button>':''}`)}
 const cari=q=>document.querySelectorAll('#isiTabel tr').forEach(t=>t.hidden=!t.textContent.toLowerCase().includes(q.toLowerCase()));
 async function simpanBaris(ev,k){ev.preventDefault();const form=ev.target,v=data(form),f=v.berkas,t=form.querySelector('button');delete v.berkas;
   for(const x in v)if(v[x]==='')v[x]=null;const lama=rows.find(r=>r.id==editRow);let path=null;t.disabled=true;
@@ -218,8 +218,8 @@ function ringkas(k){
   return [...new Set(rows.map(r=>r.tahun))].sort().reverse().map(t=>{const j=x=>rows.filter(r=>r.tahun==t&&r.jenis==x).reduce((a,r)=>a+Number(r.jumlah),0);return `<div class="box"><b>Tahun ${e(t)}</b><br>Penerimaan ${rp(j('Penerimaan'))} · Realisasi ${rp(j('Realisasi'))} · <b>Sisa ${rp(j('Penerimaan')-j('Realisasi'))}</b></div>`}).join('')}
 let akunGuru=[];
 async function formAkun(){const {data:r}=await db.rpc('daftar_akun');akunGuru=r||[];
-  return `<form class="box" onsubmit="beriAkses(event)"><h3 class="h5">Akun guru SEKARA55</h3><p class="small">Buat dulu akunnya di Supabase (Authentication, Users), lalu daftarkan emailnya di sini.</p>${inp('p_email','Email guru','email')}<button class="btn btn-primary">Beri akses</button>${akunGuru.map((m,i)=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(m.email)} (${e(m.role)})</span><span><select class="form-select form-select-sm d-inline-block w-auto" aria-label="Peran" onchange="aturPeran(${i},this.value)">${['Guru','Guru BK','Kepala Sekolah'].map(o=>`<option${o==m.role?' selected':''}>${o}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-link text-danger" onclick="cabutAkses(${i})">Cabut akses</button></span></div>`).join('')}</form>`}
-async function beriAkses(ev){ev.preventDefault();const {data:n,error}=await db.rpc('beri_akses_guru',data(ev.target));if(error)return gagal(error);if(!n)return alert('Email belum ada di Supabase, atau sudah punya akses');render()}
+  return `<form class="box" onsubmit="beriAkses(event)"><h3 class="h5">Akun guru SEKARA55</h3><p class="small">Buat dulu akunnya di Supabase (Authentication, Users), lalu daftarkan emailnya di sini.</p>${inp('p_email','NIP atau email guru')}<button class="btn btn-primary">Beri akses</button>${akunGuru.map((m,i)=>`<div class="d-flex justify-content-between border-top py-2 mt-2"><span>${e(m.email)} (${e(m.role)})</span><span><select class="form-select form-select-sm d-inline-block w-auto" aria-label="Peran" onchange="aturPeran(${i},this.value)">${['Guru','Guru BK','Kepala Sekolah'].map(o=>`<option${o==m.role?' selected':''}>${o}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-link text-danger" onclick="cabutAkses(${i})">Cabut akses</button></span></div>`).join('')}</form>`}
+async function beriAkses(ev){ev.preventDefault();const {data:n,error}=await db.rpc('beri_akses_guru',{p_email:keEmail(data(ev.target).p_email)});if(error)return gagal(error);if(!n)return alert('Email belum ada di Supabase, atau sudah punya akses');render()}
 async function cabutAkses(i){if(!confirm('Cabut akses guru ini?'))return;const {error}=await db.rpc('cabut_akses_guru',{p_email:akunGuru[i].email});if(error)return gagal(error);render()}
 
 async function aturPeran(i,r){const {error}=await db.rpc('atur_peran',{p_email:akunGuru[i].email,p_role:r});if(error)return gagal(error);alert('Peran disimpan');render()}
@@ -246,7 +246,7 @@ function csvTamu(){const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replac
   a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...tamuList.map(r=>k.map(x=>r[x]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='buku-tamu.csv';a.click()}
 
 function lihat(b){const i=b.previousElementSibling,s=i.type=='password';i.type=s?'text':'password';b.textContent=s?'Sembunyikan':'Lihat'}
-async function lupa(f){const m=f.email.value.trim();if(!m)return alert('Isi dulu kolom Email');
+async function lupa(f){const m=f.email.value.trim();if(!m)return alert('Isi dulu kolom Email');if(!m.includes('@'))return alert('Untuk akun NIP, password tidak bisa dikirim. Hubungi admin sekolah.');
   const {error}=await db.auth.resetPasswordForEmail(m,{redirectTo:location.origin+location.pathname});if(error)return alert('Email belum bisa dikirim. Silakan hubungi admin sekolah.');
   alert('Jika email terdaftar, tautan ganti password akan dikirim. Jika tidak masuk, hubungi admin sekolah.')}
 async function gantiSandi(ev){ev.preventDefault();const {error}=await db.auth.updateUser({password:data(ev.target).baru});if(error)return gagal(error);alert('Password sudah diganti');go('admin')}
@@ -311,6 +311,8 @@ async function aturPPDB(){const v=S.ppdbBuka=='ya'?'tutup':'ya';if(!confirm(v=='
   const {data:r,error}=await db.from('settings').update({data:{...S,ppdbBuka:v}}).eq('id',1).select();if(error)return gagal(error);if(!r.length)return alert('Tidak tersimpan. Silakan login ulang.');
   S.ppdbBuka=v;alert(v=='ya'?'PPDB dibuka':'PPDB ditutup');render()}
 
+const keEmail=x=>{x=String(x||'').trim();return x.includes('@')?x.toLowerCase():x.replace(/[\s.]/g,'')+'@guru.local'};
+
 const V={
 video:()=>halamanVideo(),
 sandi:async()=>wrap('Ganti password',`<form class="box" style="max-width:360px" onsubmit="gantiSandi(event)">${sandi('baru')}<button class="btn btn-primary">Simpan password</button></form>`),
@@ -341,7 +343,7 @@ ppdb:async()=>wrap('PPDB online',`${bukti?`<div class="box"><h3 class="h5">Bukti
 <div class="col-md-5"><form class="box" onsubmit="cek(event)"><h3 class="h5">Cek status</h3>${inp('p_nomor','Nomor pendaftaran')}${inp('p_pin','PIN')}<button class="btn btn-outline-primary">Cek status</button></form></div></div>`),
 admin:async()=>{
   if(peran&&!admin)return wrap('Admin','<p>Akun guru tidak bisa membuka menu Admin.</p><button class="btn btn-link" onclick="keluar()">Keluar</button>');
-  if(!admin)return wrap('Login admin',`<div class="box" style="max-width:360px"><b>SELAMAT DATANG DI SEKARA55</b><br><small>(Sistem Elektronik Kegiatan Akademik dan Administrasi)</small></div><form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','Email','email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
+  if(!admin)return wrap('Login admin',`<div class="box" style="max-width:360px"><b>SELAMAT DATANG DI SEKARA55</b><br><small>(Sistem Elektronik Kegiatan Akademik dan Administrasi)</small></div><form class="box" style="max-width:360px" onsubmit="login(event)">${inp('email','NIP atau email')}${inp('password','Password','password')}<button class="btn btn-primary">Masuk</button></form>`);
   const {data:r,error}=await db.from('ppdb_applicants').select('*').order('created_at',{ascending:false});
   if(error)gagal(error);list=r||[];
   daftarGuru=await guru();const df=await foto();
@@ -365,7 +367,7 @@ async function cekAdmin(){
   peran=null;const {data:{session}}=await db.auth.getSession();if(!session)return false;
   const {data:r}=await db.from('users').select('role').eq('id',session.user.id);peran=r?.[0]?.role||null;return peran=='Super Admin'}
 async function login(ev){ev.preventDefault();
-  const {error}=await db.auth.signInWithPassword(data(ev.target));if(error)return gagal(error);
+  const {error}=await db.auth.signInWithPassword((v=>({...v,email:keEmail(v.email)}))(data(ev.target)));if(error)return gagal(error);
   admin=await cekAdmin();if(!peran){await db.auth.signOut();return alert('Akun ini belum diberi akses')}render()}
 async function keluar(){await db.auth.signOut();admin=false;peran=null;render()}
 async function ubah(id,status){const {error}=await db.from('ppdb_applicants').update({status}).eq('id',id);if(error){gagal(error);render()}}
